@@ -1,0 +1,4029 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Рыбалка с крыши — Лыжный пер., 2 🎣 Школа № 777</title>
+  <style>
+:root {
+  --glass-bg: rgba(14, 28, 44, 0.78);
+  --glass-border: rgba(190, 224, 250, 0.22);
+  --text-main: #f4f8fc;
+  --text-dim: #b4cbe0;
+  --accent-gold: #ffd166;
+  --accent-teal: #38bdf8;
+  --accent-green: #4ade80;
+  --accent-red: #f87171;
+  --shadow-lg: 0 18px 48px rgba(4, 14, 26, 0.52);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body, #app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #142538;
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  color: var(--text-main);
+  user-select: none;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* === TOP HUD === */
+.hud-top {
+  position: fixed;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+
+.hud-top > * {
+  pointer-events: auto;
+}
+
+.hud-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(10px);
+  padding: 7px 14px 7px 10px;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.26);
+}
+
+.hud-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1d6fa5, #0f3d63);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.hud-title {
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+
+.hud-sub {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.hud-stats {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.stat-pill {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(10px);
+  border-radius: 12px;
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  min-width: 78px;
+}
+
+.stat-pill.accent {
+  border-color: rgba(255, 209, 102, 0.48);
+  background: rgba(24, 34, 48, 0.84);
+}
+
+.stat-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+}
+
+.stat-val {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.stat-pill.accent .stat-val {
+  color: var(--accent-gold);
+}
+
+.hud-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ctrl-btn {
+  background: var(--glass-bg);
+  color: var(--text-main);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(10px);
+  border-radius: 11px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.ctrl-btn:hover {
+  background: rgba(28, 56, 86, 0.92);
+  border-color: rgba(255, 255, 255, 0.42);
+  transform: translateY(-1px);
+}
+
+.ctrl-btn.icon-only {
+  padding: 8px 10px;
+}
+
+/* === BUFF & TOAST === */
+.buff-banner {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  background: linear-gradient(90deg, rgba(22, 101, 52, 0.92), rgba(15, 76, 92, 0.92));
+  border: 1px solid rgba(134, 239, 172, 0.55);
+  color: #ecfdf5;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.toast {
+  position: fixed;
+  top: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  background: rgba(14, 24, 38, 0.94);
+  border: 1px solid rgba(255, 209, 102, 0.5);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: center;
+  max-width: min(92vw, 460px);
+  box-shadow: var(--shadow-lg);
+  animation: popIn 0.2s ease;
+}
+
+/* === BITE ALERT === */
+.bite-alert {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.94), rgba(217, 119, 6, 0.94));
+  border: 2px solid #fde047;
+  border-radius: 20px;
+  padding: 14px 28px;
+  text-align: center;
+  box-shadow: 0 0 36px rgba(250, 204, 21, 0.55), var(--shadow-lg);
+  animation: bitePulse 0.42s ease-in-out infinite alternate;
+}
+
+.bite-bell {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.bite-text {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fff;
+  margin-top: 2px;
+}
+
+.bite-sub {
+  font-size: 12px;
+  color: #fef9c3;
+  margin-top: 2px;
+}
+
+@keyframes bitePulse {
+  from { transform: translateX(-50%) scale(0.97); }
+  to { transform: translateX(-50%) scale(1.04); }
+}
+
+/* === FIGHT HUD === */
+.fight-hud {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  width: min(92vw, 460px);
+  background: rgba(12, 24, 38, 0.88);
+  border: 1.5px solid rgba(255, 209, 102, 0.5);
+  backdrop-filter: blur(12px);
+  border-radius: 18px;
+  padding: 11px 16px;
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+}
+
+.fight-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fight-status {
+  font-weight: 800;
+  font-size: 13.5px;
+  color: var(--accent-gold);
+}
+
+.fight-dist {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #e0f2fe;
+  background: rgba(56, 189, 248, 0.18);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.meter-group {
+  margin-bottom: 8px;
+}
+
+.meter-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.meter-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.06s linear, background-color 0.12s ease;
+}
+
+.tension-track .meter-fill {
+  background: linear-gradient(90deg, #4ade80, #facc15 68%, #ef4444 92%);
+}
+
+.danger-zone {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 18%;
+  border-left: 2px dashed rgba(255, 255, 255, 0.65);
+  background: rgba(239, 68, 68, 0.22);
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #38bdf8, #4ade80);
+}
+
+.fight-hint {
+  font-size: 11px;
+  color: var(--text-dim);
+  text-align: center;
+  margin-top: 2px;
+}
+
+/* === BOTTOM TACKLE BAR === */
+.hud-bottom {
+  position: fixed;
+  bottom: 12px;
+  left: 14px;
+  right: 14px;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hud-bottom > * {
+  pointer-events: auto;
+}
+
+.zone-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(10px);
+  padding: 7px 11px;
+  border-radius: 14px;
+  max-width: 245px;
+  flex-shrink: 1;
+}
+
+.zone-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  box-shadow: 0 0 10px var(--accent-gold);
+  flex-shrink: 0;
+}
+
+.zone-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.zone-hint {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  line-height: 1.22;
+  margin-top: 2px;
+}
+
+.bait-bar {
+  display: flex;
+  gap: 5px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(10px);
+  padding: 5px;
+  border-radius: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.bait-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.bait-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.bait-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.bait-btn.active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--accent-gold);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(255, 209, 102, 0.22);
+}
+
+.bait-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.bait-count {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--accent-gold);
+}
+
+.action-btn {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #141c24;
+  border: 2px solid #fde68a;
+  border-radius: 14px;
+  padding: 12px 22px;
+  font-size: 14.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(217, 119, 6, 0.42);
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.action-btn:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.action-btn:active {
+  transform: scale(0.97);
+}
+
+.action-btn.danger {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  border-color: #fef08a;
+  color: #fff;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.65);
+}
+
+.action-btn.reeling {
+  background: linear-gradient(135deg, #22c55e, #15803d);
+  border-color: #bbf7d0;
+  color: #fff;
+}
+
+/* === MODALS === */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(6, 15, 26, 0.72);
+  backdrop-filter: blur(7px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-card {
+  background: linear-gradient(160deg, #162a40, #0e1c2c);
+  border: 1.5px solid rgba(170, 212, 245, 0.28);
+  border-radius: 22px;
+  padding: 24px;
+  width: min(94vw, 520px);
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  color: var(--text-main);
+  user-select: text;
+}
+
+.welcome-card {
+  text-align: center;
+}
+
+.welcome-eyebrow {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent-teal);
+  background: rgba(56, 189, 248, 0.14);
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.welcome-card h1 {
+  font-size: 26px;
+  font-weight: 900;
+  margin-bottom: 6px;
+  line-height: 1.18;
+}
+
+.welcome-for {
+  font-size: 15px;
+  color: var(--accent-gold);
+  margin-bottom: 12px;
+}
+
+.welcome-desc {
+  font-size: 14px;
+  line-height: 1.52;
+  color: #d6e5f3;
+  margin-bottom: 16px;
+}
+
+.welcome-tips {
+  text-align: left;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.tip-item {
+  font-size: 12.8px;
+  color: #dce9f5;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.welcome-actions, .catch-actions, .gift-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 22px;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(234, 88, 12, 0.36);
+}
+
+.primary-btn:hover { filter: brightness(1.08); }
+
+.secondary-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #eef6ff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  padding: 11px 16px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary-btn:hover { background: rgba(255, 255, 255, 0.17); }
+
+.danger-link {
+  background: transparent;
+  border: none;
+  color: #fca5a5;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px;
+  text-decoration: underline;
+}
+
+/* === CATCH MODAL === */
+.catch-card {
+  text-align: center;
+  width: min(94vw, 460px);
+}
+
+.catch-top-badges {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rarity-badge, .record-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.record-badge {
+  background: rgba(250, 204, 21, 0.2);
+  color: #fde047;
+  border: 1px solid rgba(250, 204, 21, 0.6);
+}
+
+.catch-art {
+  margin: 4px auto 4px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35));
+}
+
+.catch-name {
+  font-size: 22px;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+
+.catch-meta {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  margin-bottom: 14px;
+}
+
+.catch-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.num-box {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 10px;
+}
+
+.num-box.deal {
+  border-color: rgba(255, 209, 102, 0.35);
+  background: rgba(255, 209, 102, 0.08);
+}
+
+.num-label {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.num-val {
+  font-size: 20px;
+  font-weight: 900;
+  margin-top: 2px;
+}
+
+.num-box.deal .num-val {
+  color: var(--accent-gold);
+}
+
+.catch-quote {
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: #dbeafe;
+  font-style: italic;
+  background: rgba(0, 0, 0, 0.22);
+  padding: 10px 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.catch-bonus {
+  background: rgba(34, 197, 94, 0.18);
+  border: 1px solid rgba(74, 222, 128, 0.5);
+  color: #bbf7d0;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+
+/* === LOG MODAL === */
+.log-card, .gift-card {
+  width: min(95vw, 720px);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.modal-header h2 {
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.modal-sub {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+.close-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.records-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.rec-box {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 9px 12px;
+}
+
+.rec-box small {
+  color: var(--text-dim);
+  font-size: 11px;
+  display: block;
+}
+
+.rec-box strong {
+  font-size: 14px;
+  color: var(--accent-gold);
+}
+
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 10px;
+}
+
+.col-item {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: center;
+}
+
+.col-item.locked {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.col-item-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  margin-top: 4px;
+}
+
+.col-item-meta {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 3px;
+}
+
+/* === GIFT EDITOR FORM === */
+.gift-form {
+  display: grid;
+  gap: 12px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.gift-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gift-form label span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.gift-form input, .gift-form textarea {
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(190, 224, 250, 0.24);
+  border-radius: 10px;
+  padding: 9px 12px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13.5px;
+}
+
+.gift-form input:focus, .gift-form textarea:focus {
+  outline: none;
+  border-color: var(--accent-gold);
+}
+
+.form-section-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--accent-gold);
+  margin-top: 4px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (max-width: 860px) {
+  .hud-brand { width: 100%; justify-content: flex-start; }
+  .hud-bottom { flex-direction: column; align-items: stretch; gap: 6px; bottom: 8px; }
+  .zone-pill { max-width: none; padding: 6px 10px; }
+  .action-btn { width: 100%; padding: 11px; }
+  .fight-hud { top: 112px; }
+}
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene"></canvas>
+
+    <!-- Верхняя панель HUD -->
+    <header class="hud-top">
+      <div class="hud-brand">
+        <div class="hud-badge">🎣</div>
+        <div>
+          <div class="hud-title" id="hudTitle">Рыбалка с крыши • Лыжный, 2</div>
+          <div class="hud-sub" id="hudBossSub">Рыбак: Шеф • Напротив Школа № 777</div>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill" title="Всего поймано">
+          <span class="stat-label">Садок</span>
+          <span class="stat-val" id="statCount">0</span>
+        </div>
+        <div class="stat-pill" title="Суммарный вес улова">
+          <span class="stat-label">Вес</span>
+          <span class="stat-val" id="statKg">0.0 кг</span>
+        </div>
+        <div class="stat-pill accent" title="Сумма «выловленных» контрактов">
+          <span class="stat-label">Контракты</span>
+          <span class="stat-val" id="statMln">0.0 млн ₽</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button class="ctrl-btn" id="btnFlood" title="Переключить: Затопленный двор / Сухой двор">🌊 Разлив</button>
+        <button class="ctrl-btn" id="btnTime" title="Сменить время суток">🌅 Зорька</button>
+        <button class="ctrl-btn" id="btnLog" title="Садок и Книга рекордов">🎒 Садок</button>
+        <button class="ctrl-btn" id="btnGift" title="Настроить имена и поздравление для подарка">⚙️ Подарок</button>
+        <button class="ctrl-btn icon-only" id="btnMute" title="Звук вкл/выкл">🔊</button>
+      </div>
+    </header>
+
+    <!-- Плашка активного баффа коллеги -->
+    <div id="buffBanner" class="buff-banner hidden"></div>
+
+    <!-- Всплывающие уведомления (тосты) -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Баннер ПОКЛЁВКИ -->
+    <div id="biteAlert" class="bite-alert hidden">
+      <div class="bite-bell">🔔</div>
+      <div class="bite-text">ПОКЛЁВКА! ПОДСЕКАЙ!</div>
+      <div class="bite-sub">Кликни по экрану, нажми Пробел или кнопку ниже</div>
+    </div>
+
+    <!-- Панель ВЫВАЖИВАНИЯ (бой с рыбой) -->
+    <div id="fightHud" class="fight-hud hidden">
+      <div class="fight-row">
+        <span class="fight-status" id="fightStatus">🔥 Рыба тянет! Держи и стравливай!</span>
+        <span class="fight-dist" id="fightDist">95 м до крыши</span>
+      </div>
+      <div class="meter-group">
+        <div class="meter-label">
+          <span>Натяжение лески</span>
+          <span id="tensionPct">35%</span>
+        </div>
+        <div class="meter-track tension-track">
+          <div class="meter-fill" id="tensionFill"></div>
+          <div class="danger-zone"></div>
+        </div>
+      </div>
+      <div class="meter-group">
+        <div class="meter-label">
+          <span>Вываживание на 25-й этаж</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="meter-track progress-track">
+          <div class="meter-fill progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+      <div class="fight-hint">Удерживай <b>ЛКМ / палец / Пробел</b> — тянуть катушкой. Отпусти в красной зоне — стравить леску!</div>
+    </div>
+
+    <!-- Нижняя панель снастей и заброса -->
+    <footer class="hud-bottom">
+      <div class="zone-pill" id="zonePill">
+        <span class="zone-dot"></span>
+        <div>
+          <div class="zone-name" id="zoneName">Наведи на двор или Школу № 777</div>
+          <div class="zone-hint" id="zoneHint">Кликни в любую точку двора, чтобы забросить удочку с крыши</div>
+        </div>
+      </div>
+
+      <div class="bait-bar" id="baitBar"></div>
+
+      <button class="action-btn" id="btnAction">🎣 Забросить</button>
+    </footer>
+
+    <!-- Стартовая открытка-приветствие -->
+    <div id="welcomeModal" class="modal-backdrop">
+      <div class="modal-card welcome-card">
+        <div class="welcome-eyebrow">📍 Санкт-Петербург • Лыжный пер., д. 2 • 25 этаж</div>
+        <h1 id="welcomeTitle">Рыбалка с крыши Лыжного, 2</h1>
+        <p class="welcome-for">Специальный подарок для <strong id="welcomeBoss">Шефа</strong></p>
+        <p class="welcome-desc" id="welcomeDesc"></p>
+
+        <div class="welcome-tips">
+          <div class="tip-item"><span>🎯</span><b>1. Заброс:</b> кликни по двору, крыльцу Школы № 777 или стадиону</div>
+          <div class="tip-item"><span>🔔</span><b>2. Подсечка:</b> дождись поклёвки поплавка и жми Клик / Пробел</div>
+          <div class="tip-item"><span>💪</span><b>3. Вываживание:</b> держи кнопку, чтобы тянуть, и отпускай в красной зоне</div>
+        </div>
+
+        <div class="welcome-actions">
+          <button class="primary-btn" id="btnStart">🎣 Выйти на крышу и забросить!</button>
+          <button class="secondary-btn" id="btnOpenGiftFromWelcome">⚙️ Подписать подарок (имена)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Карточка пойманного улова -->
+    <div id="catchModal" class="modal-backdrop hidden">
+      <div class="modal-card catch-card" id="catchCard">
+        <div class="catch-top-badges">
+          <span class="rarity-badge" id="catchRarity">Трофей!</span>
+          <span class="record-badge hidden" id="catchRecord">⭐ НОВЫЙ РЕКОРД!</span>
+        </div>
+        <div class="catch-art" id="catchArt"></div>
+        <h2 class="catch-name" id="catchName">Увесистый Директор Гимназии</h2>
+        <div class="catch-meta" id="catchMeta">🏛️ Заказчик • Заводь у крыльца Школы № 777</div>
+
+        <div class="catch-numbers">
+          <div class="num-box">
+            <div class="num-label">Вес трофея</div>
+            <div class="num-val" id="catchKg">12.4 кг</div>
+          </div>
+          <div class="num-box deal">
+            <div class="num-label">Сумма контракта</div>
+            <div class="num-val" id="catchDeal">6.5 млн ₽</div>
+          </div>
+        </div>
+
+        <p class="catch-quote" id="catchQuote"></p>
+        <div class="catch-bonus hidden" id="catchBonus"></div>
+
+        <div class="catch-actions">
+          <button class="primary-btn" id="btnKeep">🎒 В садок!</button>
+          <button class="secondary-btn" id="btnRelease">🌊 Отпустить (+1 наживка)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Садок и Книга рекордов -->
+    <div id="logModal" class="modal-backdrop hidden">
+      <div class="modal-card log-card">
+        <div class="modal-header">
+          <div>
+            <h2>🎒 Садок и Книга рекордов</h2>
+            <div class="modal-sub" id="logSubtitle">Открыто 0 из 22 экземпляров</div>
+          </div>
+          <button class="close-btn" data-close="logModal">✕</button>
+        </div>
+
+        <div class="records-strip" id="recordsStrip"></div>
+        <div class="collection-grid" id="collectionGrid"></div>
+      </div>
+    </div>
+
+    <!-- Настройка подарка (имена руководителя, коллег, поздравление + ссылка) -->
+    <div id="giftModal" class="modal-backdrop hidden">
+      <div class="modal-card gift-card">
+        <div class="modal-header">
+          <div>
+            <h2>⚙️ Персонализация подарка</h2>
+            <div class="modal-sub">Впишите имена — они сразу появятся в игре и в ссылке для руководителя</div>
+          </div>
+          <button class="close-btn" data-close="giftModal">✕</button>
+        </div>
+
+        <form id="giftForm" class="gift-form">
+          <div class="form-grid">
+            <label>
+              <span>Имя руководителя</span>
+              <input type="text" id="cfgBossName" placeholder="Например: Алексей Викторович" />
+            </label>
+            <label>
+              <span>Название отдела / компании</span>
+              <input type="text" id="cfgCompany" placeholder="Например: Школьные Технологии" />
+            </label>
+          </div>
+          <label>
+            <span>Заголовок открытки</span>
+            <input type="text" id="cfgTitle" placeholder="Рыбалка с крыши Лыжного, 2" />
+          </label>
+          <label>
+            <span>Текст поздравления</span>
+            <textarea id="cfgText" rows="3"></textarea>
+          </label>
+
+          <div class="form-section-title">Имена коллег и партнёров в «улове» (необязательно):</div>
+          <div class="form-grid">
+            <label>
+              <span>Менеджер продаж</span>
+              <input type="text" id="cfgColSales" placeholder="Менеджер Отдела Продаж" />
+            </label>
+            <label>
+              <span>Тендерный специалист</span>
+              <input type="text" id="cfgColTender" placeholder="Тендерный Специалист" />
+            </label>
+            <label>
+              <span>Главбух / Финансист</span>
+              <input type="text" id="cfgColAcc" placeholder="Главбух с Премией" />
+            </label>
+            <label>
+              <span>Инженер-монтажник</span>
+              <input type="text" id="cfgColEng" placeholder="Инженер-Монтажник" />
+            </label>
+            <label>
+              <span>Логист</span>
+              <input type="text" id="cfgPartLogist" placeholder="Ускользающий Логист" />
+            </label>
+            <label>
+              <span>Поставщик-в-срок</span>
+              <input type="text" id="cfgPartSupp" placeholder="Поставщик-в-Срок" />
+            </label>
+          </div>
+
+          <div class="gift-actions">
+            <button type="submit" class="primary-btn">💾 Сохранить и применить</button>
+            <button type="button" class="secondary-btn" id="btnCopyLink">🔗 Скопировать ссылку-подарок</button>
+            <button type="button" class="danger-link" id="btnResetProgress">Сбросить садок</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+// Автоматически извлечённые реальные контуры квартала с OpenStreetMap
+// Локация: Санкт-Петербург, Лыжный пер., д. 2 -> вид на Школу № 777
+window.MAP_DATA = {"meta":{"address":"Санкт-Петербург, Лыжный пер., д. 2","school":"Инженерно-технологическая школа № 777 (Лыжный пер., 4 к2)","uRange":[-170,185],"vRange":[0,285],"lakhtaUV":[-594.0,1608.8]},"buildings":[{"id":143973834,"role":"neighbor","label":"Лыжный 4 к1","levels":25,"pts":[[192.4,-6.7],[192.4,-26.4],[183.4,-26.4],[174.9,-26.3],[174.9,-31.0],[166.2,-31.0],[126.5,-30.9],[126.5,-27.2],[87.0,-27.2],[86.9,-30.7],[48.9,-30.6],[48.9,-26.0],[31.0,-26.0],[31.1,4.6],[49.0,4.5],[49.0,-3.5],[49.0,-10.5],[69.0,-10.5],[87.0,-10.5],[87.0,-6.8],[107.0,-6.8],[126.5,-6.9],[126.5,-10.8],[151.4,-10.8],[166.2,-10.8],[174.9,-10.9],[174.9,-6.7],[192.4,-6.7]]},{"id":143975319,"role":"neighbor","label":"Лыжный 4 к3","levels":22,"pts":[[171.6,58.0],[177.4,58.0],[177.4,54.8],[177.4,45.7],[177.4,32.7],[165.6,32.7],[158.2,32.6],[158.2,42.2],[158.2,47.7],[158.2,52.2],[158.2,58.0],[154.6,58.0],[154.6,61.7],[152.9,61.7],[152.9,73.6],[152.9,101.7],[152.9,113.4],[152.9,120.6],[152.9,134.8],[152.9,143.0],[152.9,146.1],[150.1,146.2],[149.9,151.1],[149.9,157.5],[149.9,167.7],[149.9,171.6],[167.6,171.6],[167.6,158.1],[167.7,145.2],[171.4,145.2],[171.4,132.0],[171.4,121.4],[171.4,108.9],[171.6,102.3],[171.8,79.6],[171.8,73.2],[171.6,58.0]]},{"id":143976176,"role":"home","label":"Лыжный пер., 2","levels":25,"pts":[[-179.2,-5.9],[-179.2,-15.0],[-179.2,-25.6],[-161.7,-25.6],[-161.7,-30.2],[-152.8,-30.2],[-113.2,-30.2],[-113.2,-26.6],[-73.6,-26.6],[-73.6,-30.1],[-35.6,-30.1],[-35.6,-25.5],[-17.8,-25.5],[-17.8,5.0],[-35.6,5.0],[-35.6,-10.0],[-53.2,-10.0],[-73.6,-10.0],[-73.6,-6.2],[-93.2,-6.2],[-113.2,-6.2],[-113.2,-10.1],[-129.1,-10.1],[-152.8,-10.1],[-161.7,-10.1],[-161.7,-5.9],[-179.2,-5.9]]},{"id":198253755,"role":"tower","label":"Мебельная 35к2","levels":25,"pts":[[-134.4,44.1],[-134.4,47.3],[-134.4,58.1],[-137.3,58.1],[-137.3,63.7],[-139.8,63.7],[-143.2,63.7],[-155.4,63.8],[-158.1,63.8],[-158.1,57.5],[-162.8,57.5],[-162.9,54.5],[-162.9,51.4],[-160.6,51.4],[-160.7,44.2],[-143.1,44.1],[-134.4,44.1]]},{"id":198253756,"role":"tower","label":"Мебельная 35к2","levels":25,"pts":[[-134.2,93.1],[-141.8,93.1],[-160.6,93.2],[-160.6,100.4],[-162.8,100.4],[-162.8,103.6],[-162.8,106.7],[-158.2,106.7],[-158.2,113.0],[-153.6,113.0],[-147.2,113.0],[-138.9,112.9],[-137.3,112.9],[-137.3,107.5],[-134.2,107.5],[-134.2,93.1]]},{"id":198253761,"role":"tower","label":"Мебельная 35к2","levels":25,"pts":[[-134.2,142.4],[-142.1,142.5],[-160.3,142.5],[-160.3,149.2],[-162.6,149.2],[-162.6,155.2],[-159.1,155.3],[-159.1,162.4],[-155.8,162.5],[-137.2,163.1],[-137.2,155.7],[-134.1,155.7],[-134.2,142.4]]},{"id":368769381,"role":"other","label":"","levels":2,"pts":[[-137.2,163.1],[-155.8,162.5],[-155.8,166.6],[-152.2,172.2],[-147.7,172.3],[-147.6,181.0],[-147.6,184.5],[-137.2,184.4],[-137.2,181.2],[-137.3,172.2],[-137.2,163.1]]},{"id":408005281,"role":"service","label":"","levels":1,"pts":[[-101.0,79.6],[-101.2,73.5],[-106.7,73.6],[-106.5,79.7],[-101.0,79.6]]},{"id":408005282,"role":"other","label":"","levels":1,"pts":[[-131.2,36.0],[-131.2,33.5],[-131.2,30.6],[-159.2,30.4],[-159.2,35.9],[-131.2,36.0]]},{"id":408006738,"role":"service","label":"","levels":4,"pts":[[-199.2,5.6],[-199.2,-0.2],[-204.7,-0.1],[-204.6,5.7],[-199.2,5.6]]},{"id":456743102,"role":"service","label":"","levels":1,"pts":[[134.6,29.6],[130.2,29.8],[130.4,34.5],[134.8,34.4],[134.6,29.6]]},{"id":547603673,"role":"school","label":"Школа № 777","levels":4,"pts":[[1.1,121.3],[26.3,121.4],[26.5,180.6],[42.0,180.6],[42.0,160.5],[46.0,160.5],[45.9,66.6],[55.4,66.8],[55.1,45.1],[12.1,44.6],[12.0,66.4],[26.3,66.6],[26.3,91.5],[26.3,96.3],[-2.4,96.2],[-2.4,88.6],[-2.2,57.9],[-25.5,57.6],[-25.7,87.9],[-25.8,97.4],[-56.1,97.3],[-56.0,75.4],[-49.0,75.4],[-48.9,53.8],[-71.2,53.8],[-71.3,125.4],[-63.1,125.4],[-63.2,122.3],[-60.2,122.2],[-60.1,123.4],[-59.1,124.4],[-57.2,125.3],[-44.5,125.5],[-44.8,130.3],[-44.1,135.0],[-42.6,139.6],[-40.2,143.7],[-37.0,147.3],[-33.5,150.1],[-29.7,152.2],[-25.4,153.6],[-21.0,154.2],[-16.5,154.0],[-16.5,160.4],[-10.5,160.3],[-10.4,172.3],[1.3,172.3],[1.1,121.3]]},{"id":587206412,"role":"service","label":"","levels":4,"pts":[[-113.2,35.0],[-119.1,35.0],[-119.1,29.9],[-113.2,29.9],[-113.2,35.0]]},{"id":932878753,"role":"service","label":"","levels":1,"pts":[[106.4,43.6],[102.0,43.7],[102.0,48.5],[106.5,48.3],[106.4,43.6]]}],"pitches":[{"sport":"soccer","pts":[[124.6,132.5],[117.7,132.4],[79.0,129.8],[79.7,106.8],[105.5,106.2],[125.0,105.7],[124.6,132.5]]},{"sport":"basketball","pts":[[105.5,106.2],[105.6,85.6],[77.1,85.9],[77.0,106.8],[79.7,106.8],[105.5,106.2]]}],"playgrounds":[{"pts":[[-41.1,203.6],[-54.4,203.6],[-56.4,166.0],[-66.6,157.9],[-59.2,147.4],[-42.1,159.9],[-41.1,203.6]]},{"pts":[[-83.2,162.6],[-68.8,141.7],[-79.3,134.2],[-108.7,133.2],[-108.5,145.4],[-83.2,162.6]]},{"pts":[[4.1,6.6],[-2.2,6.6],[-2.2,-7.6],[4.0,-7.6],[4.1,6.6]]}],"grass":[{"pts":[[-220.1,16.8],[-226.2,16.6],[-226.4,25.7],[-198.7,26.1],[-220.1,16.8]]},{"pts":[[-197.8,24.3],[-211.8,18.0],[-211.7,16.8],[-197.7,17.0],[-197.8,24.3]]},{"pts":[[-178.4,29.7],[-178.2,23.2],[-179.1,20.9],[-180.8,18.9],[-183.2,17.6],[-191.8,17.0],[-192.1,27.0],[-185.7,29.5],[-178.4,29.7]]},{"pts":[[-197.9,222.8],[-241.8,222.4],[-241.9,235.0],[-222.2,235.1],[-197.9,222.8]]},{"pts":[[-213.2,234.3],[-213.4,235.8],[-182.6,235.8],[-178.4,233.5],[-178.4,222.7],[-190.1,222.7],[-213.2,234.3]]},{"pts":[[-190.9,159.3],[-191.4,216.2],[-178.2,216.5],[-178.2,159.0],[-182.6,159.1],[-182.6,161.5],[-188.4,161.6],[-188.4,159.2],[-190.9,159.3]]},{"pts":[[-178.4,157.1],[-178.2,132.4],[-189.2,132.3],[-189.2,134.7],[-191.2,134.7],[-191.2,157.1],[-178.4,157.1]]},{"pts":[[-178.2,131.0],[-178.2,105.6],[-189.1,105.6],[-189.1,107.4],[-191.4,107.4],[-191.4,129.0],[-189.4,129.0],[-189.4,131.0],[-178.2,131.0]]},{"pts":[[-178.4,103.9],[-178.2,79.3],[-191.4,79.3],[-191.4,102.2],[-188.9,102.2],[-188.9,103.9],[-178.4,103.9]]},{"pts":[[-178.2,77.3],[-178.2,33.4],[-191.4,33.4],[-191.4,77.3],[-188.7,77.3],[-188.7,75.1],[-182.6,75.1],[-182.6,77.3],[-178.2,77.3]]},{"pts":[[-20.9,-69.7],[-63.8,-69.8],[-63.8,-50.9],[-63.2,-48.8],[-62.0,-47.1],[-60.1,-46.1],[-32.5,-46.0],[-18.5,-43.2],[-16.2,-44.1],[-15.2,-45.9],[4.6,-45.9],[4.5,-49.7],[-40.2,-49.7],[-40.5,-57.4],[-20.9,-57.5],[-20.9,-69.7]]},{"pts":[[202.4,46.9],[202.4,33.9],[191.7,33.8],[191.2,43.7],[192.6,46.2],[194.8,47.1],[202.4,46.9]]},{"pts":[[202.4,30.6],[202.4,17.5],[196.8,17.5],[194.9,18.1],[193.6,19.4],[191.4,25.2],[191.4,30.6],[202.4,30.6]]},{"pts":[[146.1,23.8],[182.4,23.7],[187.6,10.3],[187.2,9.3],[186.2,8.7],[151.9,8.9],[148.9,10.0],[147.1,11.9],[145.9,14.4],[146.1,23.8]]},{"pts":[[149.6,58.5],[153.9,54.1],[153.9,27.3],[146.9,27.4],[145.8,28.0],[145.1,29.3],[145.8,31.1],[146.9,32.3],[148.9,32.8],[148.9,53.9],[146.8,55.8],[145.1,58.4],[149.6,58.5]]},{"pts":[[145.4,84.3],[149.4,84.2],[149.4,60.5],[145.4,60.6],[145.4,84.3]]},{"pts":[[145.6,119.2],[149.6,119.2],[149.4,86.6],[145.4,86.5],[145.6,119.2]]},{"pts":[[-130.6,201.9],[-130.6,194.2],[-145.7,193.5],[-146.4,186.6],[-149.9,186.6],[-161.2,170.4],[-168.2,158.7],[-169.9,156.2],[-175.9,154.5],[-175.1,171.7],[-174.6,209.0],[-169.2,209.3],[-168.4,207.9],[-159.8,207.5],[-158.1,208.8],[-157.7,201.1],[-144.2,201.5],[-130.6,201.9]]}],"parking":[{"pts":[[-205.2,6.3],[-240.4,6.5],[-240.4,-11.4],[-205.2,-11.5],[-205.2,6.3]]},{"pts":[[202.4,-38.9],[202.1,-70.3],[84.7,-69.0],[85.0,-37.6],[202.4,-38.9]]},{"pts":[[-79.1,-47.9],[-79.0,-68.0],[-210.9,-67.4],[-210.8,-42.3],[-196.1,-42.3],[-196.1,-47.3],[-79.1,-47.9]]},{"pts":[[-198.6,148.9],[-242.1,148.2],[-241.9,25.5],[-229.4,25.7],[-226.4,25.7],[-198.7,26.1],[-198.6,148.9]]},{"pts":[[-130.6,201.9],[-144.2,201.5],[-157.7,201.1],[-158.1,208.8],[-144.6,208.8],[-131.1,208.8],[-126.2,208.8],[-125.8,201.7],[-125.7,187.4],[-146.4,186.6],[-145.7,193.5],[-130.6,194.2],[-130.6,201.9]]}],"roads":[{"kind":"service","pts":[[-84.5,179.7],[-85.2,205.8],[-70.5,206.8],[-66.5,209.4],[-50.7,224.1],[-48.4,229.0],[-47.8,233.7],[-46.2,236.4],[-43.6,237.5],[7.1,239.5],[16.0,239.6],[62.2,240.3],[62.9,228.8],[66.6,224.3],[70.6,220.5],[81.9,209.7],[85.5,206.2],[100.7,206.2],[100.7,183.7],[103.2,178.3],[111.9,172.1],[117.0,169.8],[123.0,170.0],[126.9,171.2],[130.9,174.6],[134.9,179.7],[140.8,185.1]]},{"kind":"service","pts":[[19.5,16.5],[19.5,-10.4],[19.6,-30.9],[25.5,-36.6],[40.4,-42.0],[82.0,-42.0],[100.5,-42.1],[120.6,-42.3],[140.6,-42.4],[161.2,-42.5],[181.2,-42.7],[195.9,-41.0],[199.8,-38.4],[201.7,-37.2],[203.4,-35.6]]},{"kind":"service","pts":[[-244.6,11.6],[-229.6,11.8],[-223.1,11.9],[-200.1,12.3],[-181.9,12.3],[-173.1,12.5],[-125.3,12.9],[-96.8,13.0],[-92.5,13.0],[-73.8,13.0],[-48.1,12.7],[-43.6,13.5]]},{"kind":"service","pts":[[-173.1,12.5],[-173.1,28.3],[-172.9,39.8],[-172.6,78.2],[-172.4,104.6],[-172.1,131.7],[-171.9,143.9]]},{"kind":"service","pts":[[-186.8,-41.9],[-179.9,-41.9],[-161.2,-41.9],[-142.8,-42.0],[-124.1,-42.0],[-105.2,-42.1],[-86.9,-42.1],[-67.1,-42.2]]},{"kind":"service","pts":[[82.0,-42.0],[81.9,-67.1]]},{"kind":"service","pts":[[193.2,10.1],[186.6,25.5]]},{"kind":"service","pts":[[186.6,25.5],[186.4,32.2],[186.4,37.2],[186.2,47.3],[186.2,51.7],[185.9,60.6],[178.9,73.9],[178.2,116.4],[177.6,165.0],[171.2,175.5],[166.6,182.7],[163.8,186.9]]},{"kind":"service","pts":[[140.8,185.1],[140.8,175.2],[140.8,138.2],[140.9,120.3],[141.1,108.5],[141.1,83.4],[141.2,59.6],[141.4,26.4]]},{"kind":"service","pts":[[-245.8,250.1],[-221.1,250.5],[-200.4,250.7],[-176.9,240.6],[-170.7,234.5],[-170.4,218.6]]},{"kind":"service","pts":[[-110.0,244.2],[-123.5,227.6],[-125.8,221.1],[-126.2,208.8],[-125.8,201.7],[-124.6,181.0]]},{"kind":"service","pts":[[-147.6,181.0],[-137.2,181.2]]},{"kind":"service","pts":[[-124.6,181.0],[-122.2,170.3],[-122.0,142.5],[-122.2,44.4]]},{"kind":"service","pts":[[-124.6,181.0],[-115.8,173.8],[-115.0,173.0],[-106.8,162.7],[-84.4,175.9]]},{"kind":"service","pts":[[-137.2,181.2],[-124.6,181.0]]},{"kind":"service","pts":[[-84.4,175.9],[-82.5,173.3],[-71.8,157.9],[-63.5,145.9]]},{"kind":"service","pts":[[-125.2,33.6],[-131.2,33.5]]},{"kind":"service","pts":[[-122.2,44.4],[-116.2,44.5],[-110.7,47.4],[-107.0,52.5],[-105.5,59.4],[-105.7,68.5]]},{"kind":"service","pts":[[-186.8,-41.9],[-186.9,-26.2],[-186.9,-14.7],[-187.1,1.3],[-185.1,5.7],[-180.9,6.7],[-125.3,6.3],[-92.5,6.0],[-74.0,5.8],[-46.0,5.6]]},{"kind":"service","pts":[[-67.1,-42.2],[-32.5,-42.1],[-5.7,-35.9],[-5.7,-10.6],[-5.7,17.3],[-5.7,21.1]]},{"kind":"service","pts":[[-122.2,44.4],[-123.7,39.9],[-124.6,36.3],[-125.2,33.6],[-125.2,29.5],[-125.2,27.4]]},{"kind":"service","pts":[[-73.8,13.0],[-73.7,24.8],[-73.6,35.8],[-73.6,37.6]]},{"kind":"service","pts":[[-73.6,37.6],[-73.6,43.0],[-36.9,42.7],[7.1,42.3]]},{"kind":"service","pts":[[186.6,25.5],[155.8,25.8],[141.4,26.4]]},{"kind":"service","pts":[[-38.2,87.4],[-36.9,42.7]]},{"kind":"service","pts":[[-67.2,-84.5],[-67.2,-71.6],[-67.2,-52.8],[-67.1,-42.2]]},{"kind":"service","pts":[[-204.2,-43.8],[-203.9,-66.0]]},{"kind":"service","pts":[[-197.7,-43.7],[-197.8,-66.0]]},{"kind":"service","pts":[[-179.9,-41.9],[-179.7,-67.0]]},{"kind":"service","pts":[[-161.2,-41.9],[-161.3,-67.2]]},{"kind":"service","pts":[[-142.8,-42.0],[-142.6,-67.0]]},{"kind":"service","pts":[[-124.1,-42.0],[-123.8,-67.4]]},{"kind":"service","pts":[[-105.2,-42.1],[-105.0,-67.3]]},{"kind":"service","pts":[[-86.9,-42.1],[-86.9,-67.4]]},{"kind":"service","pts":[[-239.2,-2.6],[-223.1,-2.7],[-206.4,-2.7]]},{"kind":"service","pts":[[141.4,26.4],[140.9,4.3]]},{"kind":"service","pts":[[-170.4,218.6],[-170.4,214.1],[-168.1,210.5],[-163.8,208.8],[-158.1,208.8],[-144.6,208.8],[-131.1,208.8],[-126.2,208.8]]},{"kind":"service","pts":[[-43.6,13.5],[-30.2,20.4],[-26.0,21.2],[-5.7,21.1],[7.2,21.1],[11.5,21.1],[19.3,20.9]]},{"kind":"service","pts":[[-197.7,-43.7],[-197.8,-26.3],[-197.8,-14.5],[-197.9,-2.8],[-206.4,-2.7]]},{"kind":"service","pts":[[-204.2,-43.8],[-197.7,-43.7],[-195.4,-43.6],[-186.8,-41.9]]},{"kind":"service","pts":[[204.7,52.0],[186.2,51.7]]},{"kind":"service","pts":[[206.7,10.3],[193.2,10.1]]},{"kind":"service","pts":[[19.3,20.9],[42.0,20.6],[69.2,4.5],[107.1,4.1],[140.9,4.3],[188.4,4.7],[193.2,10.1]]},{"kind":"service","pts":[[-171.9,143.9],[-169.9,154.0],[-152.1,181.1],[-147.6,181.0]]},{"kind":"service","pts":[[100.5,-42.1],[101.0,-67.8]]},{"kind":"service","pts":[[120.6,-42.3],[120.6,-67.5]]},{"kind":"service","pts":[[140.6,-42.4],[141.1,-67.9]]},{"kind":"service","pts":[[161.2,-42.5],[161.4,-68.1]]},{"kind":"service","pts":[[-125.2,27.4],[-125.3,12.9]]},{"kind":"service","pts":[[19.3,20.9],[19.5,16.5]]},{"kind":"service","pts":[[225.8,52.0],[204.7,52.0]]},{"kind":"service","pts":[[7.1,42.3],[7.8,88.9]]},{"kind":"service","pts":[[-38.4,95.2],[-38.2,87.4]]},{"kind":"service","pts":[[7.8,88.9],[-2.4,88.6]]},{"kind":"service","pts":[[-25.7,87.9],[-38.2,87.4]]},{"kind":"service","pts":[[-84.4,175.9],[-84.5,179.7]]},{"kind":"service","pts":[[-2.4,88.6],[-25.7,87.9]]}],"footways":[{"pts":[[-168.7,39.8],[-160.7,39.8],[-139.8,39.8]]},{"pts":[[-195.1,15.9],[-195.1,26.3],[-195.1,30.7],[-194.9,78.2],[-194.9,104.6],[-194.9,131.6],[-194.9,158.1],[-194.9,219.5],[-194.9,223.3]]},{"pts":[[-194.9,104.6],[-177.2,104.6]]},{"pts":[[-177.2,30.9],[-195.1,30.7]]},{"pts":[[-177.2,131.7],[-194.9,131.6]]},{"pts":[[-177.2,78.3],[-194.9,78.2]]},{"pts":[[-177.2,27.6],[-177.2,28.3],[-177.2,30.9],[-177.2,39.9],[-177.2,78.3],[-177.2,104.6],[-177.2,131.7],[-177.2,158.2],[-177.2,191.0],[-177.2,219.7],[-177.4,235.2]]},{"pts":[[7.5,-53.3],[7.3,-10.5],[7.2,21.1],[7.2,24.7],[7.1,33.9]]},{"pts":[[-195.1,26.3],[-219.6,15.8]]},{"pts":[[-177.2,219.7],[-194.9,219.5],[-244.4,218.9]]},{"pts":[[19.5,-10.4],[10.8,-10.4]]},{"pts":[[-177.4,235.2],[-182.2,237.1],[-220.9,236.9],[-244.4,237.0]]},{"pts":[[141.4,26.4],[129.1,26.9],[124.5,31.9],[107.6,32.1],[104.7,32.1],[62.0,32.6],[7.1,33.9],[-25.0,34.5],[-29.4,32.6],[-37.4,32.0]]},{"pts":[[-92.5,6.0],[-92.5,13.0],[-92.5,24.9],[-92.7,36.0]]},{"pts":[[-92.5,24.9],[-73.7,24.8]]},{"pts":[[46.9,24.4],[7.2,24.7],[-27.8,25.0],[-37.1,24.4]]},{"pts":[[62.0,32.6],[46.9,24.4]]},{"pts":[[107.1,4.1],[107.5,24.3],[107.6,32.1]]},{"pts":[[141.1,83.4],[133.1,72.3],[128.1,65.3],[115.5,48.0],[114.7,46.8]]},{"pts":[[128.1,65.3],[127.7,82.4],[127.2,108.2],[126.7,137.6]]},{"pts":[[-168.2,28.3],[-160.8,28.3],[-160.8,29.6],[-125.2,29.5]]},{"pts":[[-160.8,29.6],[-160.8,33.9]]},{"pts":[[-160.8,33.9],[-160.7,39.8]]},{"pts":[[141.1,108.5],[127.2,108.2]]},{"pts":[[206.4,16.3],[205.9,32.3],[205.6,47.1],[204.7,52.0],[202.9,74.0],[192.4,86.8],[192.2,116.5],[191.8,182.9]]},{"pts":[[-249.6,254.0],[-247.4,254.0],[-221.1,253.7],[-183.7,253.7],[-166.2,236.2],[-165.7,218.5],[-144.3,218.5],[-134.2,224.8],[-134.2,235.0],[-134.3,250.1],[-163.8,280.2],[-220.9,280.9]]},{"pts":[[-105.8,158.6],[-106.2,154.6],[-112.9,142.6],[-122.0,142.5]]},{"pts":[[-46.0,5.6],[-43.6,13.5]]},{"pts":[[-73.8,13.0],[-74.0,5.8]]},{"pts":[[-125.3,12.9],[-125.3,6.3]]},{"pts":[[-180.9,6.7],[-181.9,12.3],[-182.8,16.6]]},{"pts":[[-168.7,39.8],[-172.9,39.8],[-177.2,39.9]]},{"pts":[[-220.9,236.9],[-194.9,223.3]]},{"pts":[[-195.1,15.9],[-185.2,16.1],[-182.8,16.6],[-179.9,17.8],[-177.9,20.2],[-177.2,22.9],[-177.2,27.6]]},{"pts":[[-244.6,15.6],[-229.4,15.7],[-219.6,15.8],[-195.1,15.9]]},{"pts":[[-177.2,158.2],[-194.9,158.1]]},{"pts":[[-165.7,218.5],[-170.4,218.6]]},{"pts":[[70.9,109.7],[56.5,109.8],[46.6,109.8]]},{"pts":[[-53.2,139.5],[-59.1,146.4]]},{"pts":[[-80.2,125.0],[-79.2,58.4],[-73.6,43.0]]},{"pts":[[7.1,42.3],[61.1,41.5],[61.5,67.5],[56.6,84.8],[56.5,109.8],[56.5,144.5],[49.1,163.1],[49.7,184.5],[14.3,184.5],[-9.5,183.9],[-17.2,175.4],[-42.9,146.3],[-53.2,139.5],[-75.3,125.0],[-80.2,125.0],[-102.5,125.0],[-103.0,106.6]]},{"pts":[[-56.6,205.5],[-58.2,179.0],[-59.0,167.3],[-71.8,157.9]]},{"pts":[[-38.2,87.4],[-53.9,88.2]]},{"pts":[[-17.2,175.4],[-17.4,191.2]]},{"pts":[[10.8,-10.4],[7.3,-10.5]]},{"pts":[[7.3,-10.5],[-5.7,-10.6]]},{"pts":[[107.5,24.3],[46.9,24.4]]},{"pts":[[178.6,37.2],[186.4,37.2]]},{"pts":[[-179.9,-41.9],[-180.2,-26.2],[-180.4,-14.9],[-180.9,6.7]]},{"pts":[[-197.8,-14.5],[-186.9,-14.7],[-180.4,-14.9]]},{"pts":[[-197.8,-26.3],[-186.9,-26.2],[-180.2,-26.2]]},{"pts":[[193.2,10.1],[196.2,1.0],[196.4,-35.2],[199.8,-38.4]]},{"pts":[[186.4,32.2],[205.9,32.3]]},{"pts":[[-172.1,131.7],[-177.2,131.7]]},{"pts":[[-172.4,104.6],[-177.2,104.6]]},{"pts":[[-172.6,78.2],[-177.2,78.3]]},{"pts":[[-177.2,28.3],[-173.1,28.3],[-168.2,28.3]]},{"pts":[[-73.6,35.8],[-92.7,36.0],[-124.6,36.3]]},{"pts":[[-37.1,24.4],[-37.4,32.0],[-37.5,34.9]]},{"pts":[[-124.6,181.0],[-115.1,181.2],[-84.5,179.7]]},{"pts":[[155.8,30.6],[178.4,30.8],[178.6,37.2],[178.4,47.1],[186.2,47.3]]},{"pts":[[-144.3,218.5],[-144.6,208.8]]},{"pts":[[141.2,59.6],[151.1,59.6]]},{"pts":[[141.1,83.4],[145.2,85.3],[151.1,85.3]]},{"pts":[[155.8,25.8],[155.8,30.6],[155.9,55.1],[151.1,59.6],[151.1,85.3],[151.1,120.3],[151.1,144.2],[146.6,148.1],[146.6,175.3]]},{"pts":[[-73.7,24.8],[-37.1,24.4]]},{"pts":[[-37.5,34.9],[-73.6,35.8]]},{"pts":[[-170.4,218.6],[-177.2,219.7]]},{"pts":[[-134.7,39.9],[-123.7,39.9]]},{"pts":[[-139.8,39.8],[-134.7,39.9]]},{"pts":[[-37.0,37.7],[-36.9,42.7]]},{"pts":[[-37.0,37.7],[-37.5,34.9]]},{"pts":[[7.8,88.9],[26.3,91.5]]},{"pts":[[-115.8,173.8],[-116.2,172.6]]},{"pts":[[-116.2,172.6],[-105.8,158.6],[-82.5,173.3],[-81.3,173.5]]},{"pts":[[-59.1,146.4],[-60.5,148.2],[-63.5,145.9]]},{"pts":[[14.3,203.9],[14.3,184.5],[14.2,123.6]]},{"pts":[[-177.2,158.2],[-173.8,158.4],[-167.4,165.4],[-161.2,175.3],[-157.1,181.7],[-153.2,186.9],[-150.6,191.5],[-148.8,195.3],[-145.1,197.1],[-144.2,201.5],[-144.6,208.8]]},{"pts":[[-161.2,175.3],[-165.2,179.2],[-169.1,182.0],[-170.2,186.5],[-171.7,188.8],[-177.2,191.0]]},{"pts":[[-81.3,173.5],[-58.2,179.0]]},{"pts":[[114.7,46.8],[104.7,32.1]]}],"fences":[{"pts":[[268.9,179.1],[194.6,180.0],[194.7,116.5],[194.6,88.0],[204.7,77.2],[271.1,77.6],[292.1,108.7],[292.4,148.4],[273.6,162.4],[268.6,162.1],[268.9,179.1]]},{"pts":[[117.7,132.4],[124.6,132.5],[125.0,105.7],[125.1,87.2],[108.0,86.4],[107.5,59.7],[92.9,38.0],[-37.0,37.7],[-73.6,37.6],[-78.2,37.6],[-92.4,59.2],[-93.0,80.8],[-110.0,81.6],[-108.9,131.7],[-79.3,132.6],[-59.1,146.4],[-40.5,159.1],[-39.5,203.8],[-17.0,203.8],[14.3,203.9],[53.6,203.9],[53.6,161.2],[93.9,132.1],[117.7,132.4]]},{"pts":[[-226.9,25.6],[-226.4,25.7],[-198.7,26.1],[-198.6,148.9],[-242.1,148.2],[-241.9,25.5],[-232.9,25.7],[-232.1,25.7]]},{"pts":[[-195.6,-12.4],[-195.6,7.8],[-223.1,7.6],[-242.4,7.6],[-242.1,-41.9]]}],"trees":[]};
+
+</script>
+  <script>
+// Персонализация подарка и каталог «улова» для рыбалки с крыши Лыжного пер., 2
+// Можно редактировать прямо здесь ИЛИ внутри игры через кнопку «⚙️ Подарок»!
+
+window.DEFAULT_CONFIG = {
+  bossName: 'Шеф',
+  companyName: 'Отдел школьных побед',
+  greetingTitle: 'Рыбалка с крыши Лыжного, 2',
+  greetingText:
+    'Говорят, настоящий рыбак поймает трофей даже из собственного окна. ' +
+    'Выходи на крышу 25-го этажа, забрасывай прямо во двор к Школе № 777 — ' +
+    'сегодня на клёве увесистые заказчики, жирные тендеры и коллеги!',
+  // Кастомные имена коллег/партнёров (можно быстро поменять в «⚙️ Подарок»)
+  customNames: {
+    colleague_sales: 'Менеджер Отдела Продаж',
+    colleague_tender: 'Тендерный Специалист',
+    colleague_accountant: 'Главбух с Премией',
+    colleague_engineer: 'Инженер-Монтажник',
+    partner_logist: 'Ускользающий Логист',
+    partner_supplier: 'Поставщик-в-Срок'
+  }
+};
+
+// Реальные точки заброса на карте двора Лыжного пер., 2 и Школы № 777
+// Координаты (u, v) в метрах от крыши Лыжного пер., 2 (v — вперёд к школе, u — влево/вправо)
+window.FISHING_ZONES = [
+  {
+    id: 'courtyard',
+    name: 'Дворовый проезд Лыжного, 2',
+    shortName: 'Под домом',
+    depthM: 2.5,
+    hint: 'У подъездов и парковки — отлично клюют коллеги, логисты и зацепы',
+    uMin: -125, uMax: 65, vMin: 8, vMax: 44,
+    center: [-34, 30],
+    weights: { colleague: 2.6, partner: 1.9, trash: 1.5, client: 0.7, tender: 0.4 }
+  },
+  {
+    id: 'school_gate',
+    name: 'Бухта у крыльца Школы № 777',
+    shortName: 'Бухта 777',
+    depthM: 5.5,
+    hint: 'Самое клёвое место между крыльями школы: директора, завхозы и контракты',
+    uMin: -72, uMax: 58, vMin: 44, vMax: 122,
+    center: [17, 74],
+    weights: { client: 2.8, tender: 1.8, partner: 1.1, colleague: 0.9, trash: 0.7 }
+  },
+  {
+    id: 'stadium',
+    name: 'Школьный стадион (поле и баскет)',
+    shortName: '⚽ Стадион',
+    depthM: 6.2,
+    hint: 'Просторы для крупных поставок: панели, парты, комплексные закупки',
+    uMin: 58, uMax: 148, vMin: 64, vMax: 158,
+    center: [97, 108],
+    weights: { tender: 2.6, client: 1.9, partner: 1.4, colleague: 0.8, trash: 0.6 }
+  },
+  {
+    id: 'school_deep',
+    name: 'Дальняя бровка (на Лахта-Центр)',
+    shortName: 'На Лахту',
+    depthM: 8.5,
+    hint: 'Глубокая яма за дальним крылом Школы № 777 — ходят мега-тендеры!',
+    uMin: -95, uMax: 80, vMin: 168, vMax: 235,
+    center: [8, 206],
+    weights: { tender: 3.1, client: 2.0, partner: 1.0, colleague: 0.5, trash: 0.5 }
+  },
+  {
+    id: 'towers_yard',
+    name: 'Площадки у башен Мебельной 35к2',
+    shortName: 'У башен 35к2',
+    depthM: 3.8,
+    hint: 'Коварные коряги, пятничные правки ТЗ и шальные поставщики',
+    uMin: -165, uMax: -72, vMin: 44, vMax: 175,
+    center: [-102, 86],
+    weights: { trash: 2.4, partner: 1.8, colleague: 1.4, client: 0.9, tender: 0.6 }
+  }
+];
+
+// Наживки (в духе «Русской рыбалки», адаптированные под продажи в школы)
+window.BAITS = [
+  {
+    id: 'kp',
+    name: 'Срочное КП',
+    icon: '📄',
+    infinite: true,
+    desc: 'Базовая приманка — клюёт всё, что шевелится во дворе',
+    bonus: { client: 1.1, tender: 1.0, partner: 1.1, colleague: 1.1, trash: 1.1 },
+    trophyBoost: 1.0
+  },
+  {
+    id: 'gost',
+    name: 'ГОСТ и Сертификаты',
+    icon: '📋',
+    startCount: 8,
+    desc: 'Магнит на директоров, завхозов и чистые тендеры 44-ФЗ',
+    bonus: { client: 2.3, tender: 2.1, partner: 0.9, colleague: 0.6, trash: 0.35 },
+    trophyBoost: 1.35
+  },
+  {
+    id: 'montage',
+    name: 'Бесплатный монтаж',
+    icon: '🔧',
+    startCount: 6,
+    desc: 'Обожают крупные школы и комплексные поставки под ключ',
+    bonus: { tender: 2.7, client: 1.9, partner: 1.4, colleague: 0.7, trash: 0.3 },
+    trophyBoost: 1.5
+  },
+  {
+    id: 'coffee',
+    name: 'Кофе и планёрка',
+    icon: '☕',
+    startCount: 7,
+    desc: 'Притягивает коллег (дают баффы!) и надёжных партнёров',
+    bonus: { colleague: 3.2, partner: 2.4, client: 0.8, tender: 0.6, trash: 0.45 },
+    trophyBoost: 1.2
+  },
+  {
+    id: 'vip',
+    name: 'Спеццена от шефа',
+    icon: '🏆',
+    startCount: 3,
+    desc: 'Элитная наживка на легендарных гигантов! Пополняется за трофеи',
+    bonus: { tender: 3.8, client: 3.0, partner: 1.2, colleague: 0.5, trash: 0.1 },
+    trophyBoost: 2.4
+  }
+];
+
+window.RARITY_META = {
+  common: { label: 'Обычный улов', color: '#6b8e78', bg: 'rgba(107,142,120,0.16)' },
+  rare: { label: 'Редкий экземпляр', color: '#2b7de9', bg: 'rgba(43,125,233,0.16)' },
+  trophy: { label: 'Трофей!', color: '#e08a1e', bg: 'rgba(224,138,30,0.18)' },
+  legend: { label: 'ЛЕГЕНДА КВАРТАЛА', color: '#d93870', bg: 'rgba(217,56,112,0.18)' },
+  snag: { label: 'Рабочий зацеп', color: '#8a7a6a', bg: 'rgba(138,122,106,0.18)' }
+};
+
+window.CATEGORY_META = {
+  client: { label: 'Заказчик', icon: '🏛️' },
+  tender: { label: 'Тендер / Контракт', icon: '💼' },
+  partner: { label: 'Партнёр', icon: '🚚' },
+  colleague: { label: 'Коллега', icon: '🤝' },
+  trash: { label: 'Зацеп', icon: '🪝' }
+};
+
+// Каталог улова (22 уникальных персонажа/предмета)
+window.CATCH_CATALOG = [
+  // === ЗАКАЗЧИКИ ===
+  {
+    id: 'client_director_gym',
+    name: 'Увесистый Директор Гимназии',
+    category: 'client',
+    rarity: 'trophy',
+    minKg: 9.2, maxKg: 16.8,
+    dealMln: [4.5, 9.2],
+    fight: 0.72,
+    palette: ['#1e4d7b', '#f2b84b', '#e6eff8'],
+    art: 'director',
+    quote: 'Принял акты с первого раза и спросил: «А интерактивные панели на второй корпус ещё есть?»',
+    rewardBait: { id: 'vip', amount: 1 }
+  },
+  {
+    id: 'client_director_777',
+    name: 'Директор-Новатор из 777-й',
+    category: 'client',
+    rarity: 'legend',
+    minKg: 14.0, maxKg: 23.5,
+    dealMln: [11.0, 21.5],
+    fight: 0.88,
+    palette: ['#0f6e8c', '#ff7b39', '#ffffff'],
+    art: 'innovator',
+    quote: 'Заказал инженерный класс, 3D-принтеры и купол для планетария — прямо через двор от балкона!',
+    rewardBait: { id: 'vip', amount: 1 }
+  },
+  {
+    id: 'client_zavhoz',
+    name: 'Зеркальный Завхоз',
+    category: 'client',
+    rarity: 'common',
+    minKg: 3.8, maxKg: 8.6,
+    dealMln: [1.1, 2.8],
+    fight: 0.42,
+    palette: ['#4b7a5a', '#d8c27a', '#eef5ea'],
+    art: 'zavhoz',
+    quote: 'Проверяет толщину ЛДСП на зуб, но если парты крепкие — становится постоянным клиентом.'
+  },
+  {
+    id: 'client_komitet',
+    name: 'Главбух Комитета Образования',
+    category: 'client',
+    rarity: 'rare',
+    minKg: 6.4, maxKg: 12.9,
+    dealMln: [5.0, 10.5],
+    fight: 0.64,
+    palette: ['#5b3f8c', '#e6a83c', '#f5eefc'],
+    art: 'buh_fish',
+    quote: 'Осторожная рыба глубинных кабинетов. Берёт исключительно на безупречные документы и ГОСТ.'
+  },
+  {
+    id: 'client_robotics',
+    name: 'Методист по Робототехнике',
+    category: 'client',
+    rarity: 'common',
+    minKg: 2.4, maxKg: 5.8,
+    dealMln: [1.6, 3.4],
+    fight: 0.36,
+    palette: ['#228b9c', '#45e0c6', '#e8faf7'],
+    art: 'robo_fish',
+    quote: 'Сверкает светодиодами и мечтает о полигоне для дронов в школьном спортзале.'
+  },
+  {
+    id: 'client_kindergarten',
+    name: 'Заведующая Соседнего Садика',
+    category: 'client',
+    rarity: 'common',
+    minKg: 2.1, maxKg: 4.9,
+    dealMln: [0.8, 1.9],
+    fight: 0.28,
+    palette: ['#d96b8a', '#ffd166', '#fff2f6'],
+    art: 'kindergarten',
+    quote: 'Проплывала мимо с Туристской — забрала интерактивную песочницу и 30 шкафчиков!'
+  },
+
+  // === ТЕНДЕРЫ И КОНТРАКТЫ ===
+  {
+    id: 'tender_new_school',
+    name: 'Школа «Под Ключ» на 1200 мест',
+    category: 'tender',
+    rarity: 'legend',
+    minKg: 24.0, maxKg: 39.5,
+    dealMln: [38.0, 68.0],
+    fight: 0.96,
+    palette: ['#c9245b', '#ffd24c', '#fff4cc'],
+    art: 'whale_school',
+    quote: 'МОНСТР ЛАХТИНСКОГО РАЗЛИВА! Вываживается двумя руками с 25-го этажа под аплодисменты всего офиса!',
+    rewardBait: { id: 'vip', amount: 2 }
+  },
+  {
+    id: 'tender_44fz',
+    name: 'Тендер 44-ФЗ без правок',
+    category: 'tender',
+    rarity: 'legend',
+    minKg: 15.5, maxKg: 26.0,
+    dealMln: [15.0, 29.0],
+    fight: 0.86,
+    palette: ['#b57b14', '#ffe169', '#fffbe0'],
+    art: 'golden_seal',
+    quote: 'Краснокнижный трофей! Ни одного запроса разъяснений, аванс 30% и ноль демпингующих конкурентов.',
+    rewardBait: { id: 'vip', amount: 1 }
+  },
+  {
+    id: 'tender_panels',
+    name: 'Партия 4K Интерактивных Панелей',
+    category: 'tender',
+    rarity: 'trophy',
+    minKg: 9.8, maxKg: 17.2,
+    dealMln: [6.8, 13.5],
+    fight: 0.70,
+    palette: ['#1d3557', '#4cc9f0', '#e0f7ff'],
+    art: 'panel_ray',
+    quote: 'Широкая, как скат, и яркая, как 86-дюймовый экран. Тянет ко дну с солидной маржой!'
+  },
+  {
+    id: 'tender_labs',
+    name: 'Кабинеты Физики и Химии',
+    category: 'tender',
+    rarity: 'rare',
+    minKg: 6.2, maxKg: 11.4,
+    dealMln: [4.2, 8.1],
+    fight: 0.56,
+    palette: ['#2a9d8f', '#e9c46a', '#e8fbf8'],
+    art: 'lab_fish',
+    quote: 'В комплекте цифровые датчики, вытяжные шкафы и ни одной разбитой колбы.'
+  },
+  {
+    id: 'tender_september',
+    name: 'Срочная Дозакупка к 1 Сентября',
+    category: 'tender',
+    rarity: 'rare',
+    minKg: 4.5, maxKg: 9.2,
+    dealMln: [2.4, 5.2],
+    fight: 0.62,
+    palette: ['#e76f51', '#f4a261', '#fff0eb'],
+    art: 'urgent_pike',
+    quote: 'Атакует как щука! В техзадании коротко написано: «Нужно было ещё вчера».'
+  },
+  {
+    id: 'tender_desks',
+    name: 'Караван Школьных Парт (120 шт.)',
+    category: 'tender',
+    rarity: 'common',
+    minKg: 5.0, maxKg: 8.8,
+    dealMln: [1.5, 3.2],
+    fight: 0.45,
+    palette: ['#8d6346', '#d8a47f', '#f7efe8'],
+    art: 'desk_carp',
+    quote: 'Идут плотным косяком через школьный стадион. Стабильный хлеб компании!'
+  },
+
+  // === ПАРТНЁРЫ И ПОСТАВЩИКИ ===
+  {
+    id: 'partner_supplier',
+    customKey: 'partner_supplier',
+    name: 'Поставщик-в-Срок',
+    category: 'partner',
+    rarity: 'trophy',
+    minKg: 5.5, maxKg: 10.4,
+    dealMln: [3.0, 5.5],
+    fight: 0.58,
+    palette: ['#2e8b57', '#7ae582', '#e9fce9'],
+    art: 'supplier_gold',
+    quote: 'Привёз фуру на день раньше графика и без пересорта. Учёные спорят, существует ли он в природе.',
+    rewardBait: { id: 'montage', amount: 2 }
+  },
+  {
+    id: 'partner_logist',
+    customKey: 'partner_logist',
+    name: 'Ускользающий Логист',
+    category: 'partner',
+    rarity: 'common',
+    minKg: 2.2, maxKg: 5.1,
+    dealMln: [0.5, 1.4],
+    fight: 0.50,
+    palette: ['#3d5a80', '#98c1d9', '#eef5fa'],
+    art: 'logist_eel',
+    quote: 'Клянётся, что газель «уже съезжает с ЗСД у Беговой», хотя по трекеру она ещё под Тверью.'
+  },
+  {
+    id: 'partner_distributor',
+    name: 'Дистрибьютор со Скидкой +15%',
+    category: 'partner',
+    rarity: 'rare',
+    minKg: 4.8, maxKg: 9.5,
+    dealMln: [2.8, 6.0],
+    fight: 0.55,
+    palette: ['#6d597a', '#eaac8b', '#faf0eb'],
+    art: 'distrib_perch',
+    quote: 'Сначала делает вид, что цены выросли, но после одного звонка шефа даёт спецколонку!',
+    rewardBait: { id: 'gost', amount: 2 }
+  },
+
+  // === КОЛЛЕГИ (дают полезные баффы!) ===
+  {
+    id: 'colleague_sales',
+    customKey: 'colleague_sales',
+    name: 'Менеджер Отдела Продаж',
+    category: 'colleague',
+    rarity: 'rare',
+    minKg: 3.4, maxKg: 6.5,
+    dealMln: [1.8, 4.0],
+    fight: 0.40,
+    palette: ['#264653', '#2a9d8f', '#e9f7f5'],
+    art: 'colleague_tie',
+    quote: 'Выловлен у подъезда с горячим кофе — зато принёс тёплый лид на три гимназии!',
+    buff: { type: 'lucky_cast', text: '🍀 Бонус коллеги: следующий заброс ×2 к шансу трофея!' },
+    rewardBait: { id: 'coffee', amount: 1 }
+  },
+  {
+    id: 'colleague_tender',
+    customKey: 'colleague_tender',
+    name: 'Тендерный Специалист',
+    category: 'colleague',
+    rarity: 'rare',
+    minKg: 3.8, maxKg: 7.1,
+    dealMln: [2.2, 4.8],
+    fight: 0.46,
+    palette: ['#3a506b', '#5bc0be', '#eaf7f7'],
+    art: 'colleague_glasses',
+    quote: 'Подал заявку за 9 секунд до окончания торгов и не пролил ни капли чая.',
+    rewardBait: { id: 'gost', amount: 3 },
+    buff: { type: 'bait_gift', text: '📋 Бонус коллеги: +3 наживки «ГОСТ и Сертификаты»!' }
+  },
+  {
+    id: 'colleague_accountant',
+    customKey: 'colleague_accountant',
+    name: 'Главбух с Премией',
+    category: 'colleague',
+    rarity: 'trophy',
+    minKg: 4.5, maxKg: 8.2,
+    dealMln: [3.5, 6.2],
+    fight: 0.52,
+    palette: ['#7b2cbf', '#ff9e00', '#f7ebff'],
+    art: 'colleague_crown',
+    quote: 'Самый желанный улов пятницы! Баланс сошёлся до копейки, премия в пути!',
+    rewardBait: { id: 'vip', amount: 1 },
+    buff: { type: 'vip_gift', text: '🏆 Бонус коллеги: +1 элитная наживка «Спеццена от шефа»!' }
+  },
+  {
+    id: 'colleague_engineer',
+    customKey: 'colleague_engineer',
+    name: 'Инженер-Монтажник',
+    category: 'colleague',
+    rarity: 'common',
+    minKg: 4.1, maxKg: 7.9,
+    dealMln: [1.0, 2.5],
+    fight: 0.44,
+    palette: ['#d66824', '#f2cc8f', '#fdf5e6'],
+    art: 'colleague_hardhat',
+    quote: 'Установит интерактивную панель даже в невесомости между 25-м этажом и стадионом.',
+    rewardBait: { id: 'montage', amount: 2 },
+    buff: { type: 'strong_line', text: '🔧 Бонус коллеги: +2 «Бесплатного монтажа» и крепче леска на следующий бой!' }
+  },
+
+  // === ЗАЦЕПЫ И РАБОЧИЕ ПРИКОЛЫ ===
+  {
+    id: 'trash_friday_tz',
+    name: 'Правки к ТЗ в пятницу в 17:55',
+    category: 'trash',
+    rarity: 'snag',
+    minKg: 0.3, maxKg: 0.7,
+    dealMln: [0, 0],
+    fight: 0.25,
+    palette: ['#7d6b5d', '#d9534f', '#f4ece6'],
+    art: 'snag_paper',
+    quote: 'Классический зацеп! «А поменяйте, пожалуйста, цвет стульев с небесного на лазурно-васильковый».'
+  },
+  {
+    id: 'trash_cheaper',
+    name: 'Вопрос «А можно подешевле?»',
+    category: 'trash',
+    rarity: 'snag',
+    minKg: 0.1, maxKg: 0.4,
+    dealMln: [0, 0],
+    fight: 0.18,
+    palette: ['#8a817c', '#bcb8b1', '#f4f3ee'],
+    art: 'snag_tag',
+    quote: 'Весит сто граммов, зато клюёт каждые пять минут на любую приманку!'
+  },
+  {
+    id: 'trash_upd',
+    name: 'Потерянная накладная УПД',
+    category: 'trash',
+    rarity: 'snag',
+    minKg: 0.1, maxKg: 0.3,
+    dealMln: [0, 0],
+    fight: 0.15,
+    palette: ['#9c89b8', '#f0a6ca', '#f8f0fb'],
+    art: 'snag_upd',
+    quote: 'Вот она где! Плавала у забора Школы № 777 с третьего квартала, даже печать не размыло.'
+  },
+  {
+    id: 'trash_diary',
+    name: 'Школьный дневник с двойкой',
+    category: 'trash',
+    rarity: 'snag',
+    minKg: 0.2, maxKg: 0.4,
+    dealMln: [0, 0],
+    fight: 0.16,
+    palette: ['#52796f', '#cad2c5', '#eef4f0'],
+    art: 'snag_diary',
+    quote: 'Прибило течением от крыльца 777-й. Запись красной ручкой: «Сорвал урок робототехники».'
+  }
+];
+
+</script>
+  <script>
+// Процедурный звуковой движок (Web Audio API) — работает оффлайн без внешних mp3
+
+class FishingAudio {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.lastReelTick = 0;
+    this.lastCreak = 0;
+  }
+
+  ensure() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    return this.muted;
+  }
+
+  playCast() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Filtered noise whoosh
+    const dur = 0.28;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(520, now);
+    filter.frequency.exponentialRampToValueAtTime(1950, now + dur * 0.65);
+    filter.frequency.exponentialRampToValueAtTime(650, now + dur);
+    filter.Q.value = 1.8;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(now);
+  }
+
+  playSplash(isDry = false) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (isDry) {
+      // Comical soft asphalt boing/thump
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+      return;
+    }
+    // Plop tone
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.09);
+    g.gain.setValueAtTime(0.16, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.14);
+
+    // Water splash hiss
+    const dur = 0.24;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.8);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1100, now);
+    bp.Q.value = 0.8;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.14, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(bp).connect(ng).connect(ctx.destination);
+    src.start(now);
+  }
+
+  playNibble() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(290, now + 0.07);
+    g.gain.setValueAtTime(0.08, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  }
+
+  playBiteBell() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.13].forEach((delay, idx) => {
+      const osc = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc2.type = 'triangle';
+      const base = idx === 0 ? 1180 : 1480;
+      osc.frequency.setValueAtTime(base, now + delay);
+      osc2.frequency.setValueAtTime(base * 2.02, now + delay);
+      g.gain.setValueAtTime(0.16, now + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.28);
+      osc.connect(g);
+      osc2.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + delay);
+      osc2.start(now + delay);
+      osc.stop(now + delay + 0.3);
+      osc2.stop(now + delay + 0.3);
+    });
+  }
+
+  playReelTick(tension) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const nowMs = performance.now();
+    const interval = Math.max(48, 125 - tension * 65);
+    if (nowMs - this.lastReelTick < interval) return;
+    this.lastReelTick = nowMs;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(520 + tension * 480, now);
+    g.gain.setValueAtTime(0.035, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.03);
+
+    if (tension > 0.78 && nowMs - this.lastCreak > 210) {
+      this.lastCreak = nowMs;
+      const c = ctx.createOscillator();
+      const cg = ctx.createGain();
+      c.type = 'sawtooth';
+      c.frequency.setValueAtTime(190 + tension * 90, now);
+      c.frequency.linearRampToValueAtTime(140, now + 0.09);
+      cg.gain.setValueAtTime(0.05, now);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      c.connect(cg).connect(ctx.destination);
+      c.start(now);
+      c.stop(now + 0.11);
+    }
+  }
+
+  playCatch(rarity) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes =
+      rarity === 'legend'
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+        : rarity === 'trophy'
+        ? [440, 554.37, 659.25, 880]
+        : rarity === 'snag'
+        ? [310, 260, 210]
+        : [440, 554.37, 659.25];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = rarity === 'snag' ? 'triangle' : 'sine';
+      const t = now + i * 0.095;
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.44);
+    });
+  }
+
+  playSnap() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(480, now);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.25);
+    g.gain.setValueAtTime(0.16, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+}
+
+window.fishingAudio = new FishingAudio();
+
+</script>
+  <script>
+// Процедурные векторные иллюстрации (SVG) для карточек улова и садка
+// Каждая «рыба» стилизована под школьное оборудование, тендеры, заказчиков или коллег!
+
+window.renderCatchArtSVG = function renderCatchArtSVG(item, size = 160) {
+  const [c1, c2, c3] = item.palette || ['#2b7de9', '#f2b84b', '#eef6ff'];
+  const art = item.art || 'director';
+
+  const baseFish = (extraSvg = '', bodyScaleX = 1, bodyScaleY = 1) => `
+    <svg viewBox="0 0 200 130" width="${size}" height="${Math.round(size * 0.65)}" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="g_${item.id}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${c1}"/>
+          <stop offset="100%" stop-color="${c2}"/>
+        </linearGradient>
+        <radialGradient id="halo_${item.id}" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="${c2}" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="${c2}" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="100" cy="68" rx="88" ry="54" fill="url(#halo_${item.id})"/>
+      <g transform="translate(100,68) scale(${bodyScaleX},${bodyScaleY}) translate(-100,-68)">
+        <!-- Хвост -->
+        <path d="M46 66 L14 38 Q24 66 14 94 Z" fill="${c1}" stroke="#122230" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- Спинной плавник -->
+        <path d="M74 36 Q102 12 132 38 Z" fill="${c2}" stroke="#122230" stroke-width="2.3" stroke-linejoin="round"/>
+        <!-- Нижний плавник -->
+        <path d="M84 94 Q102 114 118 93 Z" fill="${c2}" stroke="#122230" stroke-width="2.2"/>
+        <!-- Тело -->
+        <path d="M42 66 Q68 24 128 32 Q168 38 178 66 Q168 94 128 100 Q68 108 42 66 Z"
+              fill="url(#g_${item.id})" stroke="#122230" stroke-width="2.8"/>
+        <!-- Брюшко -->
+        <path d="M64 82 Q114 98 164 74 Q142 96 104 96 Q76 95 64 82 Z" fill="${c3}" opacity="0.62"/>
+        <!-- Чешуя -->
+        <path d="M82 54 Q88 62 82 70 M96 50 Q102 60 96 70 M110 52 Q116 62 110 72 M90 66 Q96 74 90 82"
+              fill="none" stroke="${c3}" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+        <!-- Боковой плавник -->
+        <path d="M116 74 Q100 88 92 78 Q104 68 116 74 Z" fill="${c2}" stroke="#122230" stroke-width="2"/>
+        <!-- Глаз -->
+        <circle cx="150" cy="56" r="8.5" fill="#fff" stroke="#122230" stroke-width="2.2"/>
+        <circle cx="152" cy="55" r="4.2" fill="#122230"/>
+        <circle cx="154" cy="53" r="1.5" fill="#fff"/>
+        <!-- Улыбка -->
+        <path d="M164 72 Q170 76 175 70" fill="none" stroke="#122230" stroke-width="2.2" stroke-linecap="round"/>
+        ${extraSvg}
+      </g>
+    </svg>`;
+
+  // Специальные предметы (зацепы)
+  if (art === 'snag_paper' || art === 'snag_upd') {
+    const stamp = art === 'snag_upd' ? 'УПД №42' : 'ПРАВКИ!';
+    return `<svg viewBox="0 0 200 130" width="${size}" height="${Math.round(size * 0.65)}" xmlns="http://www.w3.org/2000/svg">
+      <g transform="rotate(-7 100 65)">
+        <rect x="46" y="18" width="108" height="94" rx="6" fill="#fffdf7" stroke="#3c3530" stroke-width="2.8"/>
+        <line x1="60" y1="38" x2="140" y2="38" stroke="#999" stroke-width="3" stroke-linecap="round"/>
+        <line x1="60" y1="52" x2="132" y2="52" stroke="#bbb" stroke-width="3" stroke-linecap="round"/>
+        <line x1="60" y1="66" x2="124" y2="66" stroke="#bbb" stroke-width="3" stroke-linecap="round"/>
+        <rect x="64" y="75" width="76" height="24" rx="4" fill="none" stroke="${c2}" stroke-width="2.6"/>
+        <text x="102" y="92" font-family="sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="${c2}">${stamp}</text>
+      </g>
+      <path d="M142 26 Q160 12 166 28 Q170 42 156 44" fill="none" stroke="#455" stroke-width="3" stroke-linecap="round"/>
+    </svg>`;
+  }
+  if (art === 'snag_tag') {
+    return `<svg viewBox="0 0 200 130" width="${size}" height="${Math.round(size * 0.65)}" xmlns="http://www.w3.org/2000/svg">
+      <g transform="rotate(6 100 65)">
+        <path d="M36 46 L138 30 L166 64 L138 98 L36 82 Z" fill="#fff7dc" stroke="#3a332a" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="146" cy="64" r="7" fill="#3a332a"/>
+        <text x="86" y="62" font-family="sans-serif" font-size="15" font-weight="900" text-anchor="middle" fill="#c93b2b">-50% ??</text>
+        <text x="86" y="79" font-family="sans-serif" font-size="11" font-weight="700" text-anchor="middle" fill="#554">ПОДЕШЕВЛЕ</text>
+      </g>
+    </svg>`;
+  }
+  if (art === 'snag_diary') {
+    return `<svg viewBox="0 0 200 130" width="${size}" height="${Math.round(size * 0.65)}" xmlns="http://www.w3.org/2000/svg">
+      <g transform="rotate(-6 100 65)">
+        <rect x="44" y="18" width="112" height="94" rx="7" fill="#2d5a4c" stroke="#182e27" stroke-width="3"/>
+        <rect x="52" y="24" width="96" height="82" rx="4" fill="#f7f4ea"/>
+        <text x="100" y="45" font-family="sans-serif" font-size="11" font-weight="800" text-anchor="middle" fill="#334">ДНЕВНИК 777</text>
+        <text x="100" y="92" font-family="serif" font-size="48" font-weight="900" text-anchor="middle" fill="#d62828">2!</text>
+      </g>
+    </svg>`;
+  }
+
+  // Тематические аксессуары поверх рыбы
+  const extras = {
+    director: `
+      <!-- Корона и галстук директора -->
+      <path d="M126 30 L132 14 L142 24 L152 12 L158 30 Z" fill="#ffd23f" stroke="#122230" stroke-width="2.2"/>
+      <polygon points="134,82 142,88 136,106 128,88" fill="#c92a2a" stroke="#122230" stroke-width="1.8"/>
+      <circle cx="150" cy="56" r="12" fill="none" stroke="#ffd23f" stroke-width="2"/>`,
+    innovator: `
+      <!-- Очки VR / 777 badge -->
+      <rect x="136" y="44" width="28" height="17" rx="5" fill="#111" stroke="#4cc9f0" stroke-width="2.4"/>
+      <line x1="142" y1="52" x2="158" y2="52" stroke="#4cc9f0" stroke-width="3" stroke-linecap="round"/>
+      <rect x="76" y="54" width="44" height="22" rx="5" fill="#ff7b39" stroke="#122230" stroke-width="2"/>
+      <text x="98" y="70" font-family="sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="#fff">777</text>`,
+    zavhoz: `
+      <!-- Связка ключей и калькулятор -->
+      <circle cx="136" cy="84" r="7" fill="none" stroke="#ffd166" stroke-width="3"/>
+      <line x1="136" y1="91" x2="136" y2="108" stroke="#ffd166" stroke-width="3"/>
+      <line x1="136" y1="102" x2="143" y2="102" stroke="#ffd166" stroke-width="3"/>`,
+    buh_fish: `
+      <!-- Очки и значок рубля -->
+      <circle cx="150" cy="56" r="11.5" fill="none" stroke="#122230" stroke-width="2.4"/>
+      <circle cx="96" cy="66" r="15" fill="#ffd166" stroke="#122230" stroke-width="2"/>
+      <text x="96" y="72" font-family="sans-serif" font-size="18" font-weight="900" text-anchor="middle" fill="#122230">₽</text>`,
+    robo_fish: `
+      <!-- Антенна и шестерня -->
+      <line x1="144" y1="36" x2="150" y2="14" stroke="#122230" stroke-width="2.5"/>
+      <circle cx="150" cy="13" r="5" fill="#ff595e" stroke="#122230" stroke-width="2"/>
+      <circle cx="102" cy="64" r="10" fill="none" stroke="#e8faf7" stroke-width="3" stroke-dasharray="4 3"/>`,
+    whale_school: `
+      <!-- Огромная корона и крыша школы на спине -->
+      <polygon points="82,34 108,14 134,34" fill="#ffd24c" stroke="#122230" stroke-width="2.4"/>
+      <rect x="90" y="32" width="36" height="16" fill="#fff" stroke="#122230" stroke-width="2"/>
+      <text x="108" y="44" font-family="sans-serif" font-size="9.5" font-weight="900" text-anchor="middle" fill="#c9245b">1200</text>
+      <text x="104" y="76" font-family="sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="#fff4cc">ПОД КЛЮЧ</text>`,
+    golden_seal: `
+      <!-- Печать 44-ФЗ -->
+      <circle cx="102" cy="65" r="20" fill="#fff8cc" stroke="#b57b14" stroke-width="2.8" stroke-dasharray="4 2"/>
+      <text x="102" y="63" font-family="sans-serif" font-size="12" font-weight="900" text-anchor="middle" fill="#8f5800">44-ФЗ</text>
+      <text x="102" y="75" font-family="sans-serif" font-size="8.5" font-weight="800" text-anchor="middle" fill="#2b8a3e">OK ✓</text>`,
+    panel_ray: `
+      <!-- 4K экран на спине -->
+      <rect x="74" y="46" width="54" height="34" rx="4" fill="#0d1b2a" stroke="#4cc9f0" stroke-width="2.6"/>
+      <text x="101" y="68" font-family="sans-serif" font-size="14" font-weight="900" text-anchor="middle" fill="#4cc9f0">4K 86"</text>`,
+    lab_fish: `
+      <!-- Колба -->
+      <path d="M98 44 L106 44 L112 78 Q102 84 92 78 Z" fill="#45e0c6" stroke="#122230" stroke-width="2"/>
+      <circle cx="102" cy="66" r="3" fill="#fff"/>`,
+    urgent_pike: `
+      <!-- Молния дедлайна -->
+      <polygon points="108,42 94,66 105,66 96,88 118,60 106,60" fill="#ffe66d" stroke="#122230" stroke-width="2"/>`,
+    desk_carp: `
+      <!-- Мини-парта -->
+      <rect x="82" y="54" width="38" height="7" rx="2" fill="#f2d0a4" stroke="#122230" stroke-width="2"/>
+      <line x1="88" y1="61" x2="88" y2="78" stroke="#122230" stroke-width="2.5"/>
+      <line x1="114" y1="61" x2="114" y2="78" stroke="#122230" stroke-width="2.5"/>`,
+    supplier_gold: `
+      <!-- Значок «В СРОК» -->
+      <circle cx="102" cy="65" r="18" fill="#fff" stroke="#1b6b3a" stroke-width="2.5"/>
+      <path d="M93 65 L100 72 L113 57" fill="none" stroke="#1b6b3a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+    logist_eel: `
+      <!-- Руль грузовика -->
+      <circle cx="106" cy="66" r="13" fill="none" stroke="#fff" stroke-width="3"/>
+      <line x1="106" y1="53" x2="106" y2="79" stroke="#fff" stroke-width="2.5"/>
+      <line x1="93" y1="66" x2="119" y2="66" stroke="#fff" stroke-width="2.5"/>`,
+    distrib_perch: `
+      <rect x="78" y="52" width="46" height="24" rx="12" fill="#ffbe0b" stroke="#122230" stroke-width="2"/>
+      <text x="101" y="69" font-family="sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="#122230">-15%</text>`,
+    colleague_tie: `
+      <polygon points="134,76 142,84 134,104 126,84" fill="#e63946" stroke="#122230" stroke-width="1.8"/>
+      <rect x="84" y="56" width="26" height="20" rx="3" fill="#fff" stroke="#122230" stroke-width="2"/>
+      <text x="97" y="70" font-family="sans-serif" font-size="10" font-weight="900" text-anchor="middle" fill="#264653">КП</text>`,
+    colleague_glasses: `
+      <rect x="139" y="48" width="22" height="14" rx="3" fill="none" stroke="#122230" stroke-width="2.5"/>
+      <text x="98" y="70" font-family="sans-serif" font-size="12" font-weight="900" text-anchor="middle" fill="#fff">ЕИС</text>`,
+    colleague_crown: `
+      <path d="M128 30 L135 14 L144 25 L153 14 L158 30 Z" fill="#ffd23f" stroke="#122230" stroke-width="2"/>
+      <text x="100" y="71" font-family="sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="#fff">ПРЕМИЯ</text>`,
+    colleague_hardhat: `
+      <!-- Каска строительная -->
+      <path d="M126 42 Q144 16 164 40 Z" fill="#ffbe0b" stroke="#122230" stroke-width="2.2"/>
+      <line x1="122" y1="42" x2="168" y2="41" stroke="#122230" stroke-width="3" stroke-linecap="round"/>`
+  };
+
+  const scale = item.rarity === 'legend' ? 1.07 : item.rarity === 'trophy' ? 1.03 : 0.96;
+  return baseFish(extras[art] || '', scale, scale);
+};
+
+</script>
+  <script>
+// 2.5D Перспективный рендерер крыши Лыжного пер., д. 2 и двора со Школой № 777
+// Использует реальные полигоны зданий, площадок, дорожек и стадиона из OpenStreetMap (window.MAP_DATA)
+
+class CourtyardRenderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.width = 1280;
+    this.height = 760;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Режимы отображения
+    this.flooded = true; // true = затопленный «Лахтинский разлив», false = сухой двор
+    this.timeOfDay = 'dawn'; // 'dawn' | 'day' | 'sunset'
+
+    // Параметры камеры на крыше 25-го этажа Лыжного пер., д. 2
+    this.cam = {
+      u: -4,
+      v: -58,
+      z: 84,
+      pitch: 0.435 // ~25 deg вниз
+    };
+
+    // Декоративные объекты: облака, чайки, подводные тени рыб, брызги, рябь
+    this.clouds = Array.from({ length: 7 }, (_, i) => ({
+      x: (i * 0.17 + 0.04) % 1,
+      y: 0.04 + (i % 3) * 0.048,
+      scale: 0.7 + (i % 4) * 0.25,
+      speed: 0.004 + (i % 3) * 0.0025
+    }));
+    this.gulls = Array.from({ length: 5 }, (_, i) => ({
+      x: (i * 0.23 + 0.1) % 1,
+      y: 0.08 + (i % 3) * 0.055,
+      speed: 0.015 + (i % 3) * 0.007,
+      phase: i * 1.4
+    }));
+
+    // Подводные тени рыб (в координатах двора u, v)
+    this.fishShadows = [];
+    this.initFishShadows();
+
+    // Водные круги и частицы брызг
+    this.ripples = [];
+    this.particles = [];
+
+    // Предрассчёт отсортированных зданий (исключая home и 4к1 позади камеры)
+    this.buildings = (window.MAP_DATA.buildings || [])
+      .filter((b) => {
+        if (b.role === 'home') return false;
+        const maxV = Math.max(...b.pts.map((p) => p[1]));
+        const minV = Math.min(...b.pts.map((p) => p[1]));
+        if (maxV < 10) return false;
+        // Оставляем здания, попадающие в панораму двора
+        const avgU = b.pts.reduce((s, p) => s + p[0], 0) / b.pts.length;
+        return avgU > -200 && avgU < 210 && minV < 250;
+      })
+      .map((b) => {
+        const cx = b.pts.reduce((s, p) => s + p[0], 0) / b.pts.length;
+        const cy = b.pts.reduce((s, p) => s + p[1], 0) / b.pts.length;
+        // Нормализуем обход полигона (убираем дублирующую конечную точку)
+        const pts = b.pts.slice();
+        if (pts.length > 2) {
+          const a = pts[0], z = pts[pts.length - 1];
+          if (Math.hypot(a[0] - z[0], a[1] - z[1]) < 0.2) pts.pop();
+        }
+        return { ...b, pts, cx, cy, heightM: Math.max(3.5, b.levels * 3.05) };
+      });
+  }
+
+  initFishShadows() {
+    const spots = [
+      { u: -15, v: 64, r: 22, big: true },
+      { u: 18, v: 86, r: 24, big: true },
+      { u: 96, v: 112, r: 26, big: true },
+      { u: -52, v: 98, r: 20, big: false },
+      { u: -28, v: 28, r: 22, big: false },
+      { u: 34, v: 36, r: 20, big: false },
+      { u: 85, v: 92, r: 18, big: false },
+      { u: -102, v: 95, r: 22, big: false },
+      { u: -10, v: 155, r: 30, big: true },
+      { u: 45, v: 138, r: 24, big: true },
+      { u: -68, v: 40, r: 18, big: false }
+    ];
+    this.fishShadows = spots.map((s, i) => ({
+      cu: s.u,
+      cv: s.v,
+      rad: s.r,
+      angle: i * 1.1,
+      speed: (s.big ? 0.28 : 0.48) * (i % 2 === 0 ? 1 : -1),
+      size: s.big ? 4.4 : 2.8,
+      u: s.u,
+      v: s.v
+    }));
+  }
+
+  resize(w, h) {
+    this.width = w;
+    this.height = h;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(w * this.dpr);
+    this.canvas.height = Math.round(h * this.dpr);
+    this.canvas.style.width = w + 'px';
+    this.canvas.style.height = h + 'px';
+  }
+
+  getProjectionParams() {
+    const W = this.width;
+    const H = this.height;
+    // Адаптивный фокус под портрет (телефон) и широкий экран (ПК)
+    const isPortrait = H > W * 1.05;
+    const focal = isPortrait ? W * 0.88 : Math.min(W * 0.63, H * 0.90);
+    const horizonY = H * (isPortrait ? 0.21 : 0.22);
+    const cp = Math.cos(this.cam.pitch);
+    const sp = Math.sin(this.cam.pitch);
+    const cy = horizonY + focal * (sp / cp);
+    return { W, H, focal, cx: W * 0.5, cy, horizonY, cp, sp };
+  }
+
+  project(u, v, z = 0) {
+    const p = this.getProjectionParams();
+    const du = u - this.cam.u;
+    const dv = v - this.cam.v;
+    const dz = z - this.cam.z;
+    const depth = dv * p.cp - dz * p.sp;
+    if (depth <= 2) return null;
+    const up = dv * p.sp + dz * p.cp;
+    const sx = p.cx + (du / depth) * p.focal;
+    const sy = p.cy - (up / depth) * p.focal;
+    const scale = p.focal / depth;
+    return { x: sx, y: sy, depth, scale };
+  }
+
+  // Обратная проекция клика (sx, sy) на плоскость двора/воды (z = waterZ)
+  unproject(sx, sy, z = 0) {
+    const p = this.getProjectionParams();
+    const yn = (p.cy - sy) / p.focal;
+    const xn = (sx - p.cx) / p.focal;
+    const dz = z - this.cam.z;
+    const denom = p.sp - yn * p.cp;
+    if (Math.abs(denom) < 0.001) return null;
+    const dv = (-dz * (p.cp + yn * p.sp)) / denom;
+    if (dv <= 12 || dv > 340) return null;
+    const depth = dv * p.cp - dz * p.sp;
+    if (depth <= 2) return null;
+    const du = xn * depth;
+    return { u: this.cam.u + du, v: this.cam.v + dv, depth };
+  }
+
+  addRipple(u, v, maxR = 12, strength = 1) {
+    this.ripples.push({ u, v, r: 0.6, maxR, alpha: 0.9 * strength, speed: 6.5 + strength * 4 });
+  }
+
+  addSplash(u, v, count = 12, dry = false) {
+    const pt = this.project(u, v, this.flooded ? 1.4 : 0.2);
+    if (!pt) return;
+    for (let i = 0; i < count; i++) {
+      const ang = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+      const spd = 45 + Math.random() * 110;
+      this.particles.push({
+        x: pt.x,
+        y: pt.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        r: dry ? 2.5 + Math.random() * 3.5 : 2 + Math.random() * 3,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8,
+        color: dry ? '#e8d7b7' : '#dff7ff'
+      });
+    }
+  }
+
+  getPalette() {
+    if (this.timeOfDay === 'day') {
+      return {
+        skyTop: '#4a90d9',
+        skyMid: '#8bc3f0',
+        skyLow: '#d7ecfb',
+        sunColor: '#fff7d6',
+        sunX: 0.74, sunY: 0.10,
+        haze: 'rgba(215, 236, 251, 0.45)',
+        groundBase: '#d8d5cc',
+        waterDeep: 'rgba(18, 92, 118, 0.72)',
+        waterShallow: 'rgba(38, 146, 168, 0.56)',
+        waterGlint: 'rgba(255, 255, 240, 0.55)',
+        schoolRoof: '#dce3eb',
+        schoolWallL: '#eef1f4',
+        schoolWallR: '#cbd4de',
+        schoolAccent: '#1f88c9',
+        schoolAccent2: '#f27830',
+        towerWallL: '#e5ddd2',
+        towerWallR: '#bdb3a6',
+        windowLit: 'rgba(120, 175, 215, 0.65)',
+        parapetTop: '#c4bfb6',
+        parapetFront: '#8c867c'
+      };
+    }
+    if (this.timeOfDay === 'sunset') {
+      return {
+        skyTop: '#242959',
+        skyMid: '#8a4a70',
+        skyLow: '#f29a62',
+        sunColor: '#ffcf70',
+        sunX: 0.36, sunY: 0.17,
+        haze: 'rgba(242, 154, 98, 0.36)',
+        groundBase: '#9d938f',
+        waterDeep: 'rgba(26, 46, 84, 0.76)',
+        waterShallow: 'rgba(98, 78, 112, 0.62)',
+        waterGlint: 'rgba(255, 198, 120, 0.62)',
+        schoolRoof: '#b9b4c4',
+        schoolWallL: '#e2c5ba',
+        schoolWallR: '#9d8da3',
+        schoolAccent: '#257bb5',
+        schoolAccent2: '#f57c3a',
+        towerWallL: '#d4b3a6',
+        towerWallR: '#897485',
+        windowLit: 'rgba(255, 216, 128, 0.85)',
+        parapetTop: '#8e8086',
+        parapetFront: '#5a5059'
+      };
+    }
+    // 'dawn' — питерская утренняя зорька / белая ночь (по умолчанию!)
+    return {
+      skyTop: '#2b4f7c',
+      skyMid: '#5e8eb8',
+      skyLow: '#f4c79c',
+      sunColor: '#ffe9b0',
+      sunX: 0.24, sunY: 0.15,
+      haze: 'rgba(235, 212, 195, 0.38)',
+      groundBase: '#c8c5bc',
+      waterDeep: 'rgba(20, 78, 104, 0.74)',
+      waterShallow: 'rgba(42, 134, 148, 0.56)',
+      waterGlint: 'rgba(255, 232, 178, 0.58)',
+      schoolRoof: '#cfd9e3',
+      schoolWallL: '#eae5de',
+      schoolWallR: '#b8c3d1',
+      schoolAccent: '#1c82bf',
+      schoolAccent2: '#ee7532',
+      towerWallL: '#dfd3c6',
+      towerWallR: '#aba5a0',
+      windowLit: 'rgba(255, 224, 152, 0.62)',
+      parapetTop: '#b5afa6',
+      parapetFront: '#7d776f'
+    };
+  }
+
+  update(dt, timeSec) {
+    // Облака и чайки
+    for (const c of this.clouds) {
+      c.x = (c.x + c.speed * dt) % 1.25;
+    }
+    for (const g of this.gulls) {
+      g.x = (g.x + g.speed * dt) % 1.2;
+      g.phase += dt * 4.5;
+    }
+    // Рыбные тени в воде
+    for (const f of this.fishShadows) {
+      f.angle += f.speed * dt;
+      f.u = f.cu + Math.cos(f.angle) * f.rad;
+      f.v = f.cv + Math.sin(f.angle * 0.85) * f.rad * 0.65;
+    }
+    // Круги на воде
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const rp = this.ripples[i];
+      rp.r += rp.speed * dt;
+      rp.alpha -= dt * 0.72;
+      if (rp.alpha <= 0 || rp.r >= rp.maxR) this.ripples.splice(i, 1);
+    }
+    // Частицы брызг
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 320 * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) this.particles.splice(i, 1);
+    }
+  }
+
+  drawPolyUV(pts, z, fill, stroke, lineWidth = 1) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    let started = false;
+    for (const [u, v] of pts) {
+      const p = this.project(u, v, z);
+      if (!p) continue;
+      if (!started) {
+        ctx.moveTo(p.x, p.y);
+        started = true;
+      } else {
+        ctx.lineTo(p.x, p.y);
+      }
+    }
+    if (!started) return;
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  drawLineUV(pts, z, stroke, lineWidth = 2, dash = null) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    let started = false;
+    for (const [u, v] of pts) {
+      const p = this.project(u, v, z);
+      if (!p) {
+        started = false;
+        continue;
+      }
+      if (!started) {
+        ctx.moveTo(p.x, p.y);
+        started = true;
+      } else {
+        ctx.lineTo(p.x, p.y);
+      }
+    }
+    if (dash) ctx.setLineDash(dash);
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    if (dash) ctx.setLineDash([]);
+  }
+
+  render(state, timeSec) {
+    const ctx = this.ctx;
+    const pal = this.getPalette();
+    const { W, H, horizonY } = this.getProjectionParams();
+
+    ctx.save();
+    ctx.scale(this.dpr, this.dpr);
+
+    // 1. Небо + солнце + облака + Лахта-Центр + далёкий горизонт Приморского района
+    this.drawSkyAndHorizon(pal, W, H, horizonY, timeSec);
+
+    // 2. Земля и реальные элементы двора (дороги, газоны, стадион, площадки, тротуары, забор)
+    this.drawGroundLayer(pal, W, H, horizonY);
+
+    // 3. Если «Затопленный двор» — полупрозрачная гладь воды, рябь и тени рыб ПОВЕРХ двора (контуры просвечивают!)
+    if (this.flooded) {
+      this.drawWaterLayer(pal, W, H, horizonY, timeSec);
+    }
+
+    // 4. 3D-экструдированные здания из реальных OSM-полигонов (от дальних к ближним)
+    this.drawBuildings3D(pal, timeSec);
+
+    // 5. Подсветка зон заброса / прицел под курсором
+    this.drawZoneHintsAndReticle(state, timeSec);
+
+    // 6. Поплавок, круги на воде, рыба при вываживании, всплески
+    this.drawBobberAndSplashes(state, timeSec);
+
+    // 7. Передний план: парапет крыши 25-го этажа Лыжного пер., 2 + удилище + леска!
+    this.drawRooftopAndRod(state, pal, W, H, timeSec);
+
+    // 8. Частицы брызг поверх всего
+    for (const pt of this.particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  drawSkyAndHorizon(pal, W, H, horizonY, timeSec) {
+    const ctx = this.ctx;
+    const grad = ctx.createLinearGradient(0, 0, 0, horizonY + 35);
+    grad.addColorStop(0, pal.skyTop);
+    grad.addColorStop(0.6, pal.skyMid);
+    grad.addColorStop(1, pal.skyLow);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, horizonY + 40);
+
+    // Солнце / сияние
+    const sx = W * pal.sunX;
+    const sy = H * pal.sunY;
+    const sunG = ctx.createRadialGradient(sx, sy, 4, sx, sy, 130);
+    sunG.addColorStop(0, pal.sunColor);
+    sunG.addColorStop(0.28, pal.sunColor + '88');
+    sunG.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sunG;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 130, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Облака
+    ctx.fillStyle = this.timeOfDay === 'sunset' ? 'rgba(255, 200, 175, 0.45)' : 'rgba(255, 255, 255, 0.55)';
+    for (const c of this.clouds) {
+      const cx = (c.x - 0.12) * W;
+      const cy = c.y * H;
+      const s = 32 * c.scale;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, s * 1.8, s * 0.48, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - s * 0.8, cy + 4, s * 1.1, s * 0.36, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + s * 0.9, cy + 5, s * 1.0, s * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Далёкая полоска Финского залива и силуэты Приморского района на горизонте
+    ctx.fillStyle = this.timeOfDay === 'sunset' ? '#49426a' : '#7391ae';
+    ctx.fillRect(0, horizonY - 4, W, 16);
+
+    // Далёкие кварталы Северо-Приморской части вдоль горизонта
+    ctx.fillStyle = this.timeOfDay === 'sunset' ? '#4d4166' : '#718ca6';
+    const blocks = [0.01, 0.06, 0.11, 0.16, 0.22, 0.34, 0.41, 0.49, 0.56, 0.63, 0.71, 0.78, 0.85, 0.92];
+    blocks.forEach((bx, idx) => {
+      const bw = 24 + (idx % 4) * 18;
+      const bh = 12 + (idx % 5) * 8;
+      ctx.fillRect(bx * W, horizonY - bh + 5, bw, bh);
+    });
+
+    // ЛАХТА-ЦЕНТР на реальном азимуте (слева-впереди, ~1.7 км на юго-запад!)
+    const [lu, lv] = window.MAP_DATA.meta.lakhtaUV || [-594, 1609];
+    const base = this.project(lu, lv, 0);
+    const tip = this.project(lu, lv, 462);
+    if (base && tip) {
+      const lx = base.x;
+      const topY = Math.max(22, tip.y + 8);
+      const botY = horizonY + 8;
+      const h = botY - topY;
+      const wBase = Math.max(10, h * 0.125);
+
+      // Стеклянный силуэт «кукурузины» Лахта-Центра
+      const lg = ctx.createLinearGradient(lx - wBase, topY, lx + wBase, botY);
+      lg.addColorStop(0, this.timeOfDay === 'sunset' ? '#b8d4f0' : '#d6eaf8');
+      lg.addColorStop(0.5, this.timeOfDay === 'sunset' ? '#6a7ba8' : '#7ea8cc');
+      lg.addColorStop(1, '#4c6582');
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.moveTo(lx, topY);
+      ctx.quadraticCurveTo(lx + wBase * 0.72, topY + h * 0.45, lx + wBase * 0.55, botY);
+      ctx.lineTo(lx - wBase * 0.55, botY);
+      ctx.quadraticCurveTo(lx - wBase * 0.72, topY + h * 0.45, lx, topY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Вертикальные рёбра и блик
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(lx, topY);
+      ctx.lineTo(lx + wBase * 0.12, botY);
+      ctx.stroke();
+
+      // Маячок на шпиле
+      const blink = 0.45 + 0.55 * Math.sin(timeSec * 3.2);
+      ctx.fillStyle = `rgba(255, 80, 80, ${blink})`;
+      ctx.beginPath();
+      ctx.arc(lx, topY + 2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Аккуратная подпись ниже верхней панели HUD
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.textAlign = 'left';
+      ctx.fillText('Лахта-Центр', lx + wBase * 0.7 + 4, botY - 12);
+    }
+
+    // Чайки Приморского района
+    ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+    ctx.lineWidth = 1.6;
+    for (const g of this.gulls) {
+      const gx = (g.x - 0.1) * W;
+      const gy = g.y * H + Math.sin(g.phase * 0.5) * 4;
+      const flap = Math.sin(g.phase) * 4;
+      ctx.beginPath();
+      ctx.moveTo(gx - 7, gy - flap);
+      ctx.quadraticCurveTo(gx - 3, gy - 4, gx, gy);
+      ctx.quadraticCurveTo(gx + 3, gy - 4, gx + 7, gy - flap);
+      ctx.stroke();
+    }
+  }
+
+  drawGroundLayer(pal, W, H, horizonY) {
+    const ctx = this.ctx;
+    const M = window.MAP_DATA;
+
+    // Базовая плоскость квартала
+    const gGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+    gGrad.addColorStop(0, this.timeOfDay === 'sunset' ? '#7b7382' : '#a9b5be');
+    gGrad.addColorStop(0.18, pal.groundBase);
+    gGrad.addColorStop(1, this.timeOfDay === 'sunset' ? '#7d7572' : '#bdb8ae');
+    ctx.fillStyle = gGrad;
+    ctx.fillRect(0, horizonY, W, H - horizonY);
+
+    // Газоны
+    const grassCol = this.timeOfDay === 'sunset' ? '#5e7a56' : '#80b06d';
+    for (const g of M.grass) {
+      this.drawPolyUV(g.pts, 0, grassCol, 'rgba(60,95,50,0.28)', 1);
+    }
+
+    // Детские площадки (жёлто-песочные, как на карте)
+    const playCol = this.timeOfDay === 'sunset' ? '#b89464' : '#e6c580';
+    for (const pl of M.playgrounds) {
+      this.drawPolyUV(pl.pts, 0.05, playCol, '#b08b46', 1.4);
+    }
+
+    // Парковки
+    for (const pk of M.parking) {
+      this.drawPolyUV(pk.pts, 0.03, 'rgba(130, 136, 148, 0.72)', 'rgba(90,95,105,0.4)', 1);
+    }
+
+    // ШКОЛЬНЫЙ СТАДИОН (зелёное футбольное поле + оранжевая баскетбольная площадка — супер-узнаваемые!)
+    for (const pi of M.pitches) {
+      if (pi.sport === 'soccer') {
+        this.drawPolyUV(pi.pts, 0.08, '#3f9c4e', '#e8f5e9', 2);
+        // Белая разметка центра поля
+        const us = pi.pts.map((p) => p[0]);
+        const vs = pi.pts.map((p) => p[1]);
+        const uMid = (Math.min(...us) + Math.max(...us)) / 2;
+        const vMin = Math.min(...vs), vMax = Math.max(...vs);
+        const vMid = (vMin + vMax) / 2;
+        this.drawLineUV([[uMid, vMin + 2], [uMid, vMax - 2]], 0.12, 'rgba(255,255,255,0.75)', 1.5);
+        const cPt = this.project(uMid, vMid, 0.12);
+        if (cPt) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(cPt.x, cPt.y, Math.max(4, cPt.scale * 5), Math.max(2, cPt.scale * 2.4), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else {
+        this.drawPolyUV(pi.pts, 0.08, '#d46b42', '#fae2d2', 1.8);
+      }
+    }
+
+    // Дороги и дворовые проезды
+    for (const rd of M.roads) {
+      const w = rd.kind === 'service' ? 5.5 : 9;
+      this.drawLineUV(rd.pts, 0.06, 'rgba(92, 96, 104, 0.75)', w);
+      this.drawLineUV(rd.pts, 0.07, 'rgba(136, 140, 148, 0.72)', w * 0.68);
+    }
+
+    // Пешеходные дорожки двора и школьной территории
+    for (const fw of M.footways) {
+      this.drawLineUV(fw.pts, 0.09, 'rgba(222, 206, 180, 0.85)', 2.4);
+    }
+
+    // Забор вокруг Школы № 777
+    for (const fc of M.fences) {
+      this.drawLineUV(fc.pts, 0.9, 'rgba(55, 68, 82, 0.78)', 1.8, [5, 4]);
+    }
+
+    // Дворовые деревца и кусты вдоль забора школы и дорожек (оживляют панораму!)
+    const trees = [
+      [-86, 46], [-78, 66], [-82, 128], [-92, 152], [-44, 186], [22, 192],
+      [68, 58], [72, 74], [126, 86], [134, 120], [118, 152], [60, 168],
+      [-55, 28], [-12, 30], [42, 34]
+    ];
+    for (const [tu, tv] of trees) {
+      const tp = this.project(tu, tv, 1.8);
+      if (!tp) continue;
+      const r = Math.max(3, tp.scale * 2.4);
+      ctx.fillStyle = this.timeOfDay === 'sunset' ? '#365242' : '#3d7a47';
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = this.timeOfDay === 'sunset' ? '#4f7358' : '#63a65f';
+      ctx.beginPath();
+      ctx.arc(tp.x - r * 0.25, tp.y - r * 0.25, r * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawWaterLayer(pal, W, H, horizonY, timeSec) {
+    const ctx = this.ctx;
+    // Полупрозрачная вода: нижние контуры двора, стадион, дорожки и забор чётко просвечивают!
+    const wGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+    wGrad.addColorStop(0, pal.waterDeep);
+    wGrad.addColorStop(0.42, pal.waterShallow);
+    wGrad.addColorStop(1, 'rgba(18, 82, 102, 0.68)');
+    ctx.fillStyle = wGrad;
+    ctx.fillRect(0, horizonY, W, H - horizonY);
+
+    // Подводные силуэты плавающих рыб
+    for (const f of this.fishShadows) {
+      const pt = this.project(f.u, f.v, 0.9);
+      if (!pt || pt.y < horizonY + 12) continue;
+      const nextU = f.cu + Math.cos(f.angle + 0.12 * Math.sign(f.speed)) * f.rad;
+      const nextV = f.cv + Math.sin((f.angle + 0.12 * Math.sign(f.speed)) * 0.85) * f.rad * 0.65;
+      const pt2 = this.project(nextU, nextV, 0.9);
+      const ang = pt2 ? Math.atan2(pt2.y - pt.y, pt2.x - pt.x) : 0;
+      const rx = Math.max(4, f.size * pt.scale * 1.25);
+      const ry = Math.max(1.8, rx * 0.36);
+
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(ang);
+      ctx.fillStyle = 'rgba(5, 28, 42, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Взмах хвоста
+      const wag = Math.sin(timeSec * 6 + f.angle * 3) * ry * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-rx * 0.85, 0);
+      ctx.lineTo(-rx * 1.45, -ry * 0.85 + wag);
+      ctx.lineTo(-rx * 1.45, ry * 0.85 + wag);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Мерцающие волны и солнечная дорожка на воде
+    ctx.strokeStyle = pal.waterGlint;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 42; i++) {
+      const frac = (i + 0.5) / 42;
+      const v = 16 + frac * frac * 225;
+      const uWave = Math.sin(i * 2.13 + timeSec * 0.7) * 125 + Math.cos(i * 5.1) * 45;
+      const p1 = this.project(uWave - 7, v, 1.4);
+      const p2 = this.project(uWave + 7, v, 1.4);
+      if (!p1 || !p2 || p1.y < horizonY + 8) continue;
+      const alpha = (0.14 + 0.28 * Math.sin(timeSec * 2.2 + i * 1.7) ** 2) * (1 - frac * 0.45);
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = Math.max(1, 2.2 * (1 - frac * 0.6));
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // Дымка у горизонта
+    const hazeG = ctx.createLinearGradient(0, horizonY - 4, 0, horizonY + 65);
+    hazeG.addColorStop(0, pal.haze);
+    hazeG.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = hazeG;
+    ctx.fillRect(0, horizonY - 4, W, 68);
+  }
+
+  drawBuildings3D(pal, timeSec) {
+    const ctx = this.ctx;
+    const baseZ = this.flooded ? 1.2 : 0;
+
+    // Сортируем здания по глубине (дальние рисуются первыми — painter's algorithm)
+    const sorted = [...this.buildings].sort((a, b) => b.cy - a.cy);
+
+    for (const b of sorted) {
+      const h = b.heightM;
+      const isSchool = b.role === 'school';
+      const isTower = b.role === 'tower' || b.role === 'neighbor';
+      const pts = b.pts;
+
+      // 1. Тень/отражение в воде у основания здания
+      if (this.flooded) {
+        this.drawPolyUV(pts, baseZ - 0.1, 'rgba(8, 32, 48, 0.34)', 'rgba(220, 248, 255, 0.38)', 2.0);
+      }
+
+      // 2. Боковые грани (сортируем рёбра здания от дальних к ближним)
+      const faces = [];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        const c = pts[(i + 1) % pts.length];
+        const midU = (a[0] + c[0]) * 0.5;
+        const midV = (a[1] + c[1]) * 0.5;
+        const depth = Math.hypot(midU - this.cam.u, midV - this.cam.v);
+        const du = c[0] - a[0];
+        const dv = c[1] - a[1];
+        const len = Math.hypot(du, dv);
+        faces.push({ a, c, depth, du, dv, len });
+      }
+      faces.sort((f1, f2) => f2.depth - f1.depth);
+
+      for (const f of faces) {
+        const b1 = this.project(f.a[0], f.a[1], baseZ);
+        const b2 = this.project(f.c[0], f.c[1], baseZ);
+        const t1 = this.project(f.a[0], f.a[1], h);
+        const t2 = this.project(f.c[0], f.c[1], h);
+        if (!b1 || !b2 || !t1 || !t2) continue;
+
+        // Простое направленное освещение стен по ориентации грани
+        const facingSun = (f.du / (f.len || 1)) * 0.6 + (f.dv / (f.len || 1)) * 0.4;
+        let wallColor;
+        if (isSchool) {
+          wallColor = facingSun > 0 ? pal.schoolWallL : pal.schoolWallR;
+        } else if (isTower) {
+          wallColor = facingSun > 0 ? pal.towerWallL : pal.towerWallR;
+        } else {
+          wallColor = facingSun > 0 ? '#cfc9c0' : '#9c968e';
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(b1.x, b1.y);
+        ctx.lineTo(b2.x, b2.y);
+        ctx.lineTo(t2.x, t2.y);
+        ctx.lineTo(t1.x, t1.y);
+        ctx.closePath();
+        ctx.fillStyle = wallColor;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(30, 42, 55, 0.28)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+
+        // Фирменные цветные вставки и окна на фасадах Школы № 777!
+        if (isSchool && f.len > 6) {
+          // Яркая синяя/оранжевая полоса верхнего этажа
+          const stripeZ1 = h * 0.78;
+          const stripeZ2 = h * 0.94;
+          const s1 = this.project(f.a[0], f.a[1], stripeZ1);
+          const s2 = this.project(f.c[0], f.c[1], stripeZ1);
+          const s3 = this.project(f.c[0], f.c[1], stripeZ2);
+          const s4 = this.project(f.a[0], f.a[1], stripeZ2);
+          if (s1 && s2 && s3 && s4) {
+            ctx.beginPath();
+            ctx.moveTo(s1.x, s1.y);
+            ctx.lineTo(s2.x, s2.y);
+            ctx.lineTo(s3.x, s3.y);
+            ctx.lineTo(s4.x, s4.y);
+            ctx.closePath();
+            ctx.fillStyle = facingSun > 0 ? pal.schoolAccent : pal.schoolAccent2;
+            ctx.globalAlpha = 0.82;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          // Полосы панорамных окон
+          for (const lvl of [0.28, 0.54]) {
+            const w1 = this.project(f.a[0], f.a[1], h * lvl);
+            const w2 = this.project(f.c[0], f.c[1], h * lvl);
+            if (w1 && w2) {
+              ctx.strokeStyle = pal.windowLit;
+              ctx.lineWidth = Math.max(1.2, w1.scale * 1.15);
+              ctx.beginPath();
+              ctx.moveTo(w1.x, w1.y);
+              ctx.lineTo(w2.x, w2.y);
+              ctx.stroke();
+            }
+          }
+        } else if (isTower && f.len > 9) {
+          // Горизонтальные полосы этажей 25-этажек (Мебельная 35к2, Лыжный 4к3)
+          const step = Math.max(3, Math.floor(b.levels / 6));
+          for (let lv = 3; lv < b.levels; lv += step) {
+            const zf = (lv / b.levels) * h;
+            const w1 = this.project(f.a[0], f.a[1], zf);
+            const w2 = this.project(f.c[0], f.c[1], zf);
+            if (w1 && w2) {
+              ctx.strokeStyle = pal.windowLit;
+              ctx.lineWidth = Math.max(1, w1.scale * 0.9);
+              ctx.setLineDash([Math.max(2, w1.scale * 2.2), Math.max(1.5, w1.scale * 1.5)]);
+              ctx.beginPath();
+              ctx.moveTo(w1.x, w1.y);
+              ctx.lineTo(w2.x, w2.y);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+          }
+        }
+      }
+
+      // 3. Крыша здания
+      const roofCol = isSchool ? pal.schoolRoof : isTower ? '#8d9299' : '#9b9790';
+      const roofEdge = isSchool ? pal.schoolAccent : 'rgba(40,48,58,0.45)';
+      this.drawPolyUV(pts, h, roofCol, roofEdge, isSchool ? 2.2 : 1.1);
+
+      // 4. Узнаваемые детали крыши Школы № 777: стеклянный купол планетария + вывеска «ШКОЛА № 777»!
+      if (isSchool) {
+        // Архитектурный стеклянный купол кабинета астрономии (у ротонды)
+        const domePt = this.project(-40, 130, h + 0.6);
+        if (domePt) {
+          const r = Math.max(7, domePt.scale * 5.6);
+          // Основание-барабан на крыше
+          ctx.fillStyle = '#5c6b7a';
+          ctx.beginPath();
+          ctx.ellipse(domePt.x, domePt.y + r * 0.35, r * 1.15, r * 0.52, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Стеклянный полусферический купол
+          const dg = ctx.createRadialGradient(domePt.x - r * 0.3, domePt.y - r * 0.35, 1, domePt.x, domePt.y, r);
+          dg.addColorStop(0, '#eef9ff');
+          dg.addColorStop(0.55, '#59a9db');
+          dg.addColorStop(1, '#224f73');
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.arc(domePt.x, domePt.y + r * 0.15, r, Math.PI, Math.PI * 2);
+          ctx.ellipse(domePt.x, domePt.y + r * 0.15, r, r * 0.38, 0, 0, Math.PI);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          // Рёбра геодезического купола
+          ctx.beginPath();
+          ctx.moveTo(domePt.x, domePt.y - r * 0.85);
+          ctx.lineTo(domePt.x, domePt.y + r * 0.5);
+          ctx.moveTo(domePt.x - r * 0.65, domePt.y - r * 0.5);
+          ctx.quadraticCurveTo(domePt.x - r * 0.25, domePt.y, domePt.x - r * 0.5, domePt.y + r * 0.42);
+          ctx.moveTo(domePt.x + r * 0.65, domePt.y - r * 0.5);
+          ctx.quadraticCurveTo(domePt.x + r * 0.25, domePt.y, domePt.x + r * 0.5, domePt.y + r * 0.42);
+          ctx.stroke();
+        }
+
+        // Плашка «ШКОЛА № 777» прямо над центральным корпусом
+        const lbl = this.project(-8, 122, h + 5);
+        if (lbl) {
+          ctx.save();
+          ctx.font = '800 13px system-ui, -apple-system, sans-serif';
+          const text = 'ШКОЛА № 777';
+          const tw = ctx.measureText(text).width + 18;
+          ctx.fillStyle = 'rgba(15, 42, 68, 0.88)';
+          this.roundRect(ctx, lbl.x - tw / 2, lbl.y - 12, tw, 23, 7);
+          ctx.fill();
+          ctx.strokeStyle = '#4cc9f0';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, lbl.x, lbl.y);
+          ctx.restore();
+        }
+      } else if (b.role === 'tower' && b.cy < 70) {
+        // Аккуратная подпись на ближней башне Мебельной 35к2
+        const lbl = this.project(b.cx, b.cy, h + 3);
+        if (lbl && lbl.x > 35) {
+          ctx.font = '600 10px system-ui, sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.72)';
+          ctx.textAlign = 'center';
+          ctx.fillText('Мебельная 35к2', lbl.x, lbl.y - 4);
+        }
+      } else if (b.role === 'neighbor' && b.label.includes('4 к3')) {
+        const lbl = this.project(b.cx, b.cy, h + 3);
+        if (lbl && lbl.x < this.width - 35) {
+          ctx.font = '600 10px system-ui, sans-serif';
+          ctx.fillStyle = 'rgba(255,255,255,0.72)';
+          ctx.textAlign = 'center';
+          ctx.fillText('Лыжный 4к3', lbl.x, lbl.y - 4);
+        }
+      }
+    }
+  }
+
+  drawZoneHintsAndReticle(state, timeSec) {
+    const ctx = this.ctx;
+    const zSurf = this.flooded ? 1.5 : 0.2;
+
+    // В режиме ожидания заброса показываем мягкие метки рыбных мест + прицел под курсором
+    if (state.phase === 'idle') {
+      for (const zone of window.FISHING_ZONES) {
+        const pt = this.project(zone.center[0], zone.center[1], zSurf);
+        if (!pt) continue;
+        const isHovered = state.hoverZone && state.hoverZone.id === zone.id;
+        const pulse = 1 + Math.sin(timeSec * 3.2 + zone.center[0]) * 0.12;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(pt.x, pt.y, (isHovered ? 24 : 15) * pulse, (isHovered ? 11 : 7) * pulse, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = isHovered ? 'rgba(255, 224, 102, 0.95)' : 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = isHovered ? 2.4 : 1.3;
+        ctx.stroke();
+
+        // Метка зоны
+        ctx.font = `${isHovered ? '700 12px' : '600 10.5px'} system-ui, sans-serif`;
+        const txt = zone.shortName;
+        const tw = ctx.measureText(txt).width + 12;
+        ctx.fillStyle = isHovered ? 'rgba(18, 38, 58, 0.92)' : 'rgba(18, 38, 58, 0.56)';
+        this.roundRect(ctx, pt.x - tw / 2, pt.y + 10, tw, 18, 9);
+        ctx.fill();
+        ctx.fillStyle = isHovered ? '#ffe066' : 'rgba(255,255,255,0.88)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(txt, pt.x, pt.y + 19);
+        ctx.restore();
+      }
+
+      // Прицел точного заброса в точке курсора
+      if (state.hoverWorld) {
+        const pt = this.project(state.hoverWorld.u, state.hoverWorld.v, zSurf);
+        if (pt && pt.y > this.getProjectionParams().horizonY + 12 && pt.y < this.height - 80) {
+          ctx.save();
+          ctx.strokeStyle = '#ffe066';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(pt.x, pt.y, 16, 7.5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#ffe066';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          const distM = Math.round(Math.hypot(state.hoverWorld.u, state.hoverWorld.v));
+          ctx.font = '700 11px system-ui, sans-serif';
+          ctx.fillStyle = '#fff';
+          ctx.textAlign = 'center';
+          ctx.fillText(`🎯 ${distM} м`, pt.x, pt.y - 14);
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  drawBobberAndSplashes(state, timeSec) {
+    const ctx = this.ctx;
+    const zSurf = this.flooded ? 1.5 : 0.25;
+
+    // Водные круги
+    for (const rp of this.ripples) {
+      const pt = this.project(rp.u, rp.v, zSurf);
+      if (!pt) continue;
+      const rx = rp.r * pt.scale * 1.1;
+      const ry = rx * 0.45;
+      ctx.save();
+      ctx.strokeStyle = this.flooded
+        ? `rgba(225, 250, 255, ${Math.max(0, rp.alpha)})`
+        : `rgba(255, 224, 150, ${Math.max(0, rp.alpha * 0.85)})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Поплавок (если заброшен, летит или идёт бой!)
+    if (!state.bobber || state.phase === 'idle') return;
+    const b = state.bobber;
+    const z = zSurf + (b.zOffset || 0);
+    const pt = this.project(b.u, b.v, z);
+    if (!pt) return;
+    b.screenX = pt.x;
+    b.screenY = pt.y;
+
+    // Если идёт вываживание — рисуем бурун и силуэт пойманного «зверя» прямо на воде!
+    if (state.phase === 'fighting') {
+      const surge = Math.sin(timeSec * 18) * 3;
+      ctx.save();
+      ctx.fillStyle = this.flooded ? 'rgba(225, 252, 255, 0.72)' : 'rgba(255, 236, 185, 0.78)';
+      ctx.beginPath();
+      ctx.ellipse(pt.x + surge, pt.y + 2, 16, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Хвост/спина бьющегося трофея
+      const fishColor = (state.currentCatch && state.currentCatch.palette && state.currentCatch.palette[0]) || '#e08a1e';
+      ctx.fillStyle = fishColor;
+      ctx.beginPath();
+      ctx.ellipse(pt.x, pt.y - 2, 11, 5.5, Math.sin(timeSec * 14) * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    // Классический красно-белый поплавок «Русской рыбалки»!
+    const dip = b.dip || 0; // погружение при поклёвке (0..1)
+    const tilt = b.tilt || 0;
+    const size = Math.max(0.85, Math.min(1.5, pt.scale * 0.24));
+
+    ctx.save();
+    ctx.translate(pt.x, pt.y + dip * 8 * size);
+    ctx.rotate(tilt);
+
+    // Тень поплавка
+    ctx.fillStyle = 'rgba(0, 18, 30, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 4 * size, 7 * size, 3 * size, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Антеннка (ярко-красная, видна даже на 150 метрах!)
+    ctx.strokeStyle = '#ff3b30';
+    ctx.lineWidth = 2.6 * size;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -15 * size);
+    ctx.stroke();
+
+    // Белый кончик
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, -15 * size, 2.4 * size, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Тело поплавка (красный верх + белый низ)
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath();
+    ctx.ellipse(0, -4 * size, 4.8 * size, 5.5 * size, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f8f9fa';
+    ctx.beginPath();
+    ctx.ellipse(0, -4 * size, 4.8 * size, 5.5 * size, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = '#1d2d44';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(0, -4 * size, 4.8 * size, 5.5 * size, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // При активной ПОКЛЁВКЕ — золотой пульсирующий маркер!
+    if (state.phase === 'biting') {
+      const pulse = 1 + Math.sin(timeSec * 22) * 0.25;
+      ctx.strokeStyle = '#ffd60a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -8 * size, 16 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawRooftopAndRod(state, pal, W, H, timeSec) {
+    const ctx = this.ctx;
+    const parapetH = Math.min(82, H * 0.115);
+    const parapetY = H - parapetH;
+
+    // 1. Бетонный парапет крыши 25-го этажа Лыжного пер., д. 2
+    ctx.fillStyle = pal.parapetTop;
+    ctx.fillRect(0, parapetY, W, 16);
+    ctx.fillStyle = pal.parapetFront;
+    ctx.fillRect(0, parapetY + 16, W, parapetH - 16);
+
+    // Металлическое ограждение / перила крыши
+    ctx.strokeStyle = '#333b45';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, parapetY + 2);
+    ctx.lineTo(W, parapetY + 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, parapetY + 16);
+    ctx.lineTo(W, parapetY + 16);
+    ctx.stroke();
+
+    // Эмалированная табличка на парапете слева
+    if (W > 520) {
+      ctx.save();
+      ctx.fillStyle = '#18385c';
+      this.roundRect(ctx, 18, parapetY + 22, 224, 34, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#e5eef8';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 11.5px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('ЛЫЖНЫЙ ПЕР., 2 • 25 ЭТАЖ', 30, parapetY + 37);
+      ctx.fillStyle = '#8ecae6';
+      ctx.font = '600 9.5px system-ui, sans-serif';
+      ctx.fillText('Крыша с видом на Школу № 777', 30, parapetY + 50);
+      ctx.restore();
+    }
+
+    // 2. Удилище (гибкий карбоновый спиннинг с изгибом от натяжения лески!)
+    const baseX = W * 0.78;
+    const baseY = H + 28;
+    const sway = Math.sin(timeSec * 1.4) * 4;
+    const castKick = state.castAnim > 0 ? Math.sin(state.castAnim * Math.PI) * 58 : 0;
+    const bend = state.phase === 'fighting' ? state.tension * 92 + (state.reeling ? 22 : 0) : state.phase === 'biting' ? 28 : 4;
+
+    // Кончик удочки целится в сторону поплавка или курсора
+    const aimX =
+      state.bobber && state.bobber.screenX && state.phase !== 'idle'
+        ? W * 0.56 + (state.bobber.screenX - W * 0.5) * 0.28
+        : state.hoverScreenX
+        ? W * 0.56 + (state.hoverScreenX - W * 0.5) * 0.22
+        : W * 0.58;
+
+    const tipX = aimX + sway - bend * 0.35;
+    const tipY = H * 0.54 - castKick + bend * 0.95;
+    const ctrlX = (baseX + tipX) * 0.52 + 28;
+    const ctrlY = (baseY + tipY) * 0.44 - castKick * 0.5 - bend * 0.25;
+
+    // Тень удилища
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(baseX + 8, baseY + 8);
+    ctx.quadraticCurveTo(ctrlX + 8, ctrlY + 12, tipX + 6, tipY + 10);
+    ctx.stroke();
+
+    // Пробковая рукоятка
+    ctx.strokeStyle = '#c89b6e';
+    ctx.lineWidth = 15;
+    ctx.beginPath();
+    ctx.moveTo(baseX, baseY);
+    ctx.lineTo(baseX + (ctrlX - baseX) * 0.28, baseY + (ctrlY - baseY) * 0.28);
+    ctx.stroke();
+
+    // Карбоновый бланк
+    const rodG = ctx.createLinearGradient(baseX, baseY, tipX, tipY);
+    rodG.addColorStop(0, '#1e272e');
+    rodG.addColorStop(0.7, '#2d3b46');
+    rodG.addColorStop(1, '#ff595e');
+    ctx.strokeStyle = rodG;
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(baseX, baseY);
+    ctx.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+    ctx.stroke();
+
+    // Катушка (вращается при вываживании!)
+    const reelX = baseX + (ctrlX - baseX) * 0.23;
+    const reelY = baseY + (ctrlY - baseY) * 0.23;
+    ctx.fillStyle = '#3d4c59';
+    ctx.beginPath();
+    ctx.arc(reelX - 10, reelY + 6, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // Ручка катушки
+    const rAng = state.reelSpin || 0;
+    ctx.strokeStyle = '#e5e5e5';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(reelX - 10, reelY + 6);
+    ctx.lineTo(reelX - 10 + Math.cos(rAng) * 16, reelY + 6 + Math.sin(rAng) * 16);
+    ctx.stroke();
+
+    // 3. Леска от кончика удочки прямо к поплавку (реалистичное провисание вниз под гравитацией!)
+    if (state.bobber && state.bobber.screenX && state.phase !== 'idle') {
+      const bx = state.bobber.screenX;
+      const by = state.bobber.screenY - (state.phase === 'fighting' ? 2 : 12);
+      const slack = state.phase === 'fighting' ? Math.max(2, (1 - state.tension) * 26) : 28;
+      ctx.strokeStyle =
+        state.phase === 'fighting' && state.tension > 0.78
+          ? 'rgba(255, 90, 75, 0.94)'
+          : 'rgba(240, 250, 255, 0.80)';
+      ctx.lineWidth = state.phase === 'fighting' ? 1.9 : 1.35;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.quadraticCurveTo((tipX + bx) * 0.5, (tipY + by) * 0.5 + slack, bx, by);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+}
+
+window.CourtyardRenderer = CourtyardRenderer;
+
+</script>
+  <script>
+// Главный игровой цикл и механика «Русской рыбалки с крыши Лыжного пер., 2»
+
+(function () {
+  const STORAGE_KEY_SAVE = 'lyzhny_fishing_save_v1';
+  const STORAGE_KEY_CFG = 'lyzhny_fishing_cfg_v1';
+
+  const canvas = document.getElementById('scene');
+  const renderer = new window.CourtyardRenderer(canvas);
+
+  // === Загрузка персонализации (приоритет: URL hash #gift=... -> localStorage -> DEFAULT_CONFIG) ===
+  function loadConfig() {
+    let cfg = JSON.parse(JSON.stringify(window.DEFAULT_CONFIG));
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_CFG);
+      if (saved) {
+        const p = JSON.parse(saved);
+        cfg = { ...cfg, ...p, customNames: { ...cfg.customNames, ...(p.customNames || {}) } };
+      }
+    } catch (_) {}
+    try {
+      if (location.hash && location.hash.startsWith('#gift=')) {
+        const b64 = location.hash.slice(6).replace(/-/g, '+').replace(/_/g, '/');
+        const jsonStr = decodeURIComponent(escape(atob(b64)));
+        const p = JSON.parse(jsonStr);
+        cfg = { ...cfg, ...p, customNames: { ...cfg.customNames, ...(p.customNames || {}) } };
+      }
+    } catch (_) {}
+    return cfg;
+  }
+
+  function saveConfig(cfg) {
+    try {
+      localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(cfg));
+    } catch (_) {}
+  }
+
+  function defaultSave() {
+    const baits = {};
+    for (const b of window.BAITS) {
+      baits[b.id] = b.infinite ? 999 : b.startCount;
+    }
+    return {
+      totalCaught: 0,
+      totalKg: 0,
+      totalMln: 0,
+      bestKg: null, // { name, kg }
+      bestDeal: null, // { name, mln }
+      collection: {}, // id -> { count, maxKg, maxDeal }
+      baits
+    };
+  }
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_SAVE);
+      if (raw) {
+        const d = JSON.parse(raw);
+        return { ...defaultSave(), ...d, baits: { ...defaultSave().baits, ...(d.baits || {}) } };
+      }
+    } catch (_) {}
+    return defaultSave();
+  }
+
+  function persistSave() {
+    try {
+      localStorage.setItem(STORAGE_KEY_SAVE, JSON.stringify(save));
+    } catch (_) {}
+  }
+
+  let config = loadConfig();
+  let save = loadSave();
+
+  // Имя предмета с учётом кастомизации коллег/партнёров
+  function displayName(item) {
+    if (item.customKey && config.customNames && config.customNames[item.customKey]) {
+      return config.customNames[item.customKey];
+    }
+    return item.name;
+  }
+
+  // === Состояние игры ===
+  const state = {
+    phase: 'idle', // 'idle' | 'casting' | 'waiting' | 'biting' | 'fighting' | 'caught'
+    selectedBait: 'kp',
+    hoverScreenX: null,
+    hoverScreenY: null,
+    hoverWorld: null,
+    hoverZone: null,
+    activeZone: window.FISHING_ZONES[1], // По умолчанию «Крыльцо 777»
+    bobber: null, // { u, v, startU, startV, targetU, targetV, zOffset, dip, tilt, screenX, screenY }
+    castAnim: 0,
+    castTimer: 0,
+    waitTimer: 0,
+    nibbleTimer: 0,
+    biteWindow: 0,
+    currentCatch: null,
+    currentKg: 0,
+    currentDeal: 0,
+    // Бой / вываживание
+    reeling: false,
+    tension: 0.25,
+    overheatTimer: 0,
+    slackTimer: 0,
+    fishSurge: false,
+    surgeTimer: 0,
+    fishStartDist: 100,
+    fishDist: 100,
+    reelSpin: 0,
+    // Баффы от пойманных коллег
+    buffLucky: false,
+    buffStrongLine: false
+  };
+
+  // === Элементы DOM ===
+  const el = {
+    hudTitle: document.getElementById('hudTitle'),
+    hudBossSub: document.getElementById('hudBossSub'),
+    statCount: document.getElementById('statCount'),
+    statKg: document.getElementById('statKg'),
+    statMln: document.getElementById('statMln'),
+    btnFlood: document.getElementById('btnFlood'),
+    btnTime: document.getElementById('btnTime'),
+    btnLog: document.getElementById('btnLog'),
+    btnGift: document.getElementById('btnGift'),
+    btnMute: document.getElementById('btnMute'),
+    buffBanner: document.getElementById('buffBanner'),
+    toast: document.getElementById('toast'),
+    biteAlert: document.getElementById('biteAlert'),
+    fightHud: document.getElementById('fightHud'),
+    fightStatus: document.getElementById('fightStatus'),
+    fightDist: document.getElementById('fightDist'),
+    tensionPct: document.getElementById('tensionPct'),
+    tensionFill: document.getElementById('tensionFill'),
+    progressPct: document.getElementById('progressPct'),
+    progressFill: document.getElementById('progressFill'),
+    zoneName: document.getElementById('zoneName'),
+    zoneHint: document.getElementById('zoneHint'),
+    baitBar: document.getElementById('baitBar'),
+    btnAction: document.getElementById('btnAction'),
+    welcomeModal: document.getElementById('welcomeModal'),
+    welcomeTitle: document.getElementById('welcomeTitle'),
+    welcomeBoss: document.getElementById('welcomeBoss'),
+    welcomeDesc: document.getElementById('welcomeDesc'),
+    btnStart: document.getElementById('btnStart'),
+    btnOpenGiftFromWelcome: document.getElementById('btnOpenGiftFromWelcome'),
+    catchModal: document.getElementById('catchModal'),
+    catchRarity: document.getElementById('catchRarity'),
+    catchRecord: document.getElementById('catchRecord'),
+    catchArt: document.getElementById('catchArt'),
+    catchName: document.getElementById('catchName'),
+    catchMeta: document.getElementById('catchMeta'),
+    catchKg: document.getElementById('catchKg'),
+    catchDeal: document.getElementById('catchDeal'),
+    catchQuote: document.getElementById('catchQuote'),
+    catchBonus: document.getElementById('catchBonus'),
+    btnKeep: document.getElementById('btnKeep'),
+    btnRelease: document.getElementById('btnRelease'),
+    logModal: document.getElementById('logModal'),
+    logSubtitle: document.getElementById('logSubtitle'),
+    recordsStrip: document.getElementById('recordsStrip'),
+    collectionGrid: document.getElementById('collectionGrid'),
+    giftModal: document.getElementById('giftModal'),
+    giftForm: document.getElementById('giftForm'),
+    btnCopyLink: document.getElementById('btnCopyLink'),
+    btnResetProgress: document.getElementById('btnResetProgress')
+  };
+
+  let toastTimer = null;
+  function showToast(msg, duration = 2600) {
+    el.toast.textContent = msg;
+    el.toast.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.add('hidden'), duration);
+  }
+
+  function applyConfigToUI() {
+    el.hudTitle.textContent = config.greetingTitle || 'Рыбалка с крыши • Лыжный, 2';
+    el.hudBossSub.textContent = `Рыбак: ${config.bossName} • ${config.companyName}`;
+    el.welcomeTitle.textContent = config.greetingTitle;
+    el.welcomeBoss.textContent = config.bossName;
+    el.welcomeDesc.textContent = config.greetingText;
+  }
+
+  function updateStatsUI() {
+    el.statCount.textContent = String(save.totalCaught);
+    el.statKg.textContent = `${save.totalKg.toFixed(1)} кг`;
+    el.statMln.textContent = `${save.totalMln.toFixed(1)} млн ₽`;
+    renderBaitBar();
+    updateBuffBanner();
+  }
+
+  function updateBuffBanner() {
+    const msgs = [];
+    if (state.buffLucky) msgs.push('🍀 Бонус коллеги: ×2 шанс трофея на этот заброс');
+    if (state.buffStrongLine) msgs.push('🔧 Крепкая леска от инженера (+30% прочности)');
+    if (msgs.length) {
+      el.buffBanner.textContent = msgs.join('  •  ');
+      el.buffBanner.classList.remove('hidden');
+    } else {
+      el.buffBanner.classList.add('hidden');
+    }
+  }
+
+  function renderBaitBar() {
+    // Если выбранная наживка закончилась — переключаем на базовое «Срочное КП»
+    const curBaitObj = window.BAITS.find((b) => b.id === state.selectedBait);
+    if (curBaitObj && !curBaitObj.infinite && (save.baits[curBaitObj.id] || 0) <= 0) {
+      state.selectedBait = 'kp';
+    }
+
+    el.baitBar.innerHTML = '';
+    for (const b of window.BAITS) {
+      const count = b.infinite ? '∞' : save.baits[b.id] || 0;
+      const btn = document.createElement('button');
+      btn.className = 'bait-btn' + (state.selectedBait === b.id ? ' active' : '');
+      btn.title = b.desc;
+      btn.disabled = !b.infinite && count <= 0;
+      btn.innerHTML = `<span>${b.icon}</span><span>${b.name}</span><span class="bait-count">${count}</span>`;
+      btn.addEventListener('click', () => {
+        state.selectedBait = b.id;
+        renderBaitBar();
+        showToast(`${b.icon} Наживка: ${b.name} — ${b.desc}`, 2100);
+      });
+      el.baitBar.appendChild(btn);
+    }
+  }
+
+  function findZoneAt(u, v) {
+    for (const z of window.FISHING_ZONES) {
+      if (u >= z.uMin && u <= z.uMax && v >= z.vMin && v <= z.vMax) return z;
+    }
+    // Ближайшая зона по центру
+    let best = window.FISHING_ZONES[1];
+    let bestD = Infinity;
+    for (const z of window.FISHING_ZONES) {
+      const d = Math.hypot(u - z.center[0], v - z.center[1]);
+      if (d < bestD) {
+        bestD = d;
+        best = z;
+      }
+    }
+    return best;
+  }
+
+  function pickCatch(zone, baitId) {
+    const bait = window.BAITS.find((b) => b.id === baitId) || window.BAITS[0];
+    const trophyMult = bait.trophyBoost * (state.buffLucky ? 2.0 : 1.0);
+
+    const weighted = window.CATCH_CATALOG.map((item) => {
+      const zw = (zone.weights && zone.weights[item.category]) || 1;
+      const bw = (bait.bonus && bait.bonus[item.category]) || 1;
+      let rw = 1.0;
+      if (item.rarity === 'common') rw = 1.55;
+      else if (item.rarity === 'rare') rw = 1.05 * Math.pow(trophyMult, 0.35);
+      else if (item.rarity === 'trophy') rw = 0.52 * Math.pow(trophyMult, 0.75);
+      else if (item.rarity === 'legend') rw = 0.19 * trophyMult;
+      else if (item.rarity === 'snag') rw = 0.9 / Math.pow(trophyMult, 0.45);
+      return { item, w: Math.max(0.02, zw * bw * rw) };
+    });
+
+    const totalW = weighted.reduce((s, x) => s + x.w, 0);
+    let r = Math.random() * totalW;
+    for (const entry of weighted) {
+      r -= entry.w;
+      if (r <= 0) return entry.item;
+    }
+    return weighted[0].item;
+  }
+
+  function updateActionButton() {
+    el.btnAction.classList.remove('danger', 'reeling');
+    if (state.phase === 'idle') {
+      el.btnAction.textContent = '🎣 Забросить';
+    } else if (state.phase === 'casting') {
+      el.btnAction.textContent = '✈️ Летит...';
+    } else if (state.phase === 'waiting') {
+      el.btnAction.textContent = '↩️ Вымотать';
+    } else if (state.phase === 'biting') {
+      el.btnAction.textContent = '⚡ ПОДСЕЧЬ!';
+      el.btnAction.classList.add('danger');
+    } else if (state.phase === 'fighting') {
+      el.btnAction.textContent = state.reeling ? '💪 ТЯНУ!' : '✊ ДЕРЖИ — ТЯНУТЬ!';
+      el.btnAction.classList.add('reeling');
+    }
+  }
+
+  // === Действия игрока ===
+  function startCast(targetU, targetV) {
+    if (state.phase !== 'idle') return;
+    // Ограничиваем цель в пределах видимого двора/школы/стадиона
+    const u = Math.max(-155, Math.min(142, targetU));
+    const v = Math.max(18, Math.min(205, targetV));
+    const zone = findZoneAt(u, v);
+
+    // Списываем 1 ед. не-бесконечной наживки при забросе
+    const bait = window.BAITS.find((b) => b.id === state.selectedBait);
+    if (bait && !bait.infinite) {
+      if ((save.baits[bait.id] || 0) <= 0) {
+        state.selectedBait = 'kp';
+      } else {
+        save.baits[bait.id] -= 1;
+        persistSave();
+      }
+      renderBaitBar();
+    }
+
+    state.activeZone = zone;
+    state.phase = 'casting';
+    state.castTimer = 0;
+    state.castAnim = 1;
+    state.bobber = {
+      startU: -4,
+      startV: 4,
+      targetU: u,
+      targetV: v,
+      u: -4,
+      v: 4,
+      zOffset: 62,
+      dip: 0,
+      tilt: 0
+    };
+
+    el.zoneName.textContent = `📍 ${zone.name}`;
+    el.zoneHint.textContent = `Глубина: ${zone.depthM} м • Ждём поклёвку...`;
+    window.fishingAudio.playCast();
+    updateActionButton();
+  }
+
+  function triggerStrike() {
+    if (state.phase !== 'biting') return;
+    const item = pickCatch(state.activeZone, state.selectedBait);
+    const kg = +(item.minKg + Math.random() * (item.maxKg - item.minKg)).toFixed(2);
+    const deal =
+      item.dealMln[1] > 0
+        ? +(item.dealMln[0] + Math.random() * (item.dealMln[1] - item.dealMln[0])).toFixed(1)
+        : 0;
+
+    state.currentCatch = item;
+    state.currentKg = kg;
+    state.currentDeal = deal;
+    state.phase = 'fighting';
+    state.tension = 0.34;
+    state.overheatTimer = 0;
+    state.slackTimer = 0;
+    state.fishSurge = false;
+    state.surgeTimer = 0.9 + Math.random() * 1.1;
+    state.fishStartDist = Math.max(36, Math.hypot(state.bobber.u, state.bobber.v));
+    state.fishDist = state.fishStartDist;
+    state.reeling = false;
+
+    el.biteAlert.classList.add('hidden');
+    el.fightHud.classList.remove('hidden');
+    renderer.addRipple(state.bobber.u, state.bobber.v, 22, 1.3);
+    renderer.addSplash(state.bobber.u, state.bobber.v, 16, !renderer.flooded);
+    window.fishingAudio.playSplash(!renderer.flooded);
+
+    const hintSize =
+      item.rarity === 'legend'
+        ? '🚨 ГИГАНТ НА КРЮЧКЕ! Держи аккуратно!'
+        : item.rarity === 'trophy'
+        ? '🔥 Увесистый экземпляр! Не перетяни леску!'
+        : '🎣 Есть контакт! Тащи на 25-й этаж!';
+    el.fightStatus.textContent = hintSize;
+    updateActionButton();
+  }
+
+  function finishCatch() {
+    state.phase = 'caught';
+    state.reeling = false;
+    el.fightHud.classList.add('hidden');
+    const item = state.currentCatch;
+    const kg = state.currentKg;
+    const deal = state.currentDeal;
+    const name = displayName(item);
+
+    // Сбрасываем одноразовые баффы, которые уже сработали в этом бою
+    state.buffLucky = false;
+    state.buffStrongLine = false;
+
+    window.fishingAudio.playCatch(item.rarity);
+
+    // Проверяем рекорд
+    const prevRec = save.collection[item.id];
+    const isRecord = !prevRec || kg > prevRec.maxKg;
+
+    // Заполняем карточку улова
+    const rar = window.RARITY_META[item.rarity] || window.RARITY_META.common;
+    const cat = window.CATEGORY_META[item.category] || { label: 'Улов', icon: '🐟' };
+    el.catchRarity.textContent = rar.label;
+    el.catchRarity.style.color = rar.color;
+    el.catchRarity.style.background = rar.bg;
+    el.catchRarity.style.border = `1px solid ${rar.color}`;
+    el.catchRecord.classList.toggle('hidden', !isRecord);
+
+    el.catchArt.innerHTML = window.renderCatchArtSVG(item, 196);
+    el.catchName.textContent = name;
+    el.catchMeta.textContent = `${cat.icon} ${cat.label} • ${state.activeZone.name}`;
+    el.catchKg.textContent = `${kg.toFixed(1)} кг`;
+    el.catchDeal.textContent = deal > 0 ? `${deal.toFixed(1)} млн ₽` : '0 ₽ (опыт!)';
+    el.catchQuote.textContent = `«${item.quote}»`;
+
+    const bonusParts = [];
+    if (item.buff) bonusParts.push(item.buff.text);
+    if (item.rewardBait && (!item.buff || item.buff.type === 'lucky_cast')) {
+      const rb = window.BAITS.find((b) => b.id === item.rewardBait.id);
+      if (rb) bonusParts.push(`🎁 Бонус: +${item.rewardBait.amount} наживки «${rb.name}»`);
+    }
+    if (bonusParts.length) {
+      el.catchBonus.textContent = bonusParts.join(' • ');
+      el.catchBonus.classList.remove('hidden');
+    } else {
+      el.catchBonus.classList.add('hidden');
+    }
+
+    el.catchModal.classList.remove('hidden');
+    updateBuffBanner();
+    updateActionButton();
+  }
+
+  function applyCatchOutcome(keep) {
+    const item = state.currentCatch;
+    const kg = state.currentKg;
+    const deal = state.currentDeal;
+    const name = displayName(item);
+
+    if (item) {
+      // Обновляем статистику и садок
+      const entry = save.collection[item.id] || { count: 0, maxKg: 0, maxDeal: 0 };
+      entry.count += 1;
+      entry.maxKg = Math.max(entry.maxKg, kg);
+      entry.maxDeal = Math.max(entry.maxDeal, deal);
+      save.collection[item.id] = entry;
+
+      if (keep) {
+        save.totalCaught += 1;
+        save.totalKg = +(save.totalKg + kg).toFixed(2);
+        save.totalMln = +(save.totalMln + deal).toFixed(2);
+        if (!save.bestKg || kg > save.bestKg.kg) save.bestKg = { name, kg };
+        if (deal > 0 && (!save.bestDeal || deal > save.bestDeal.mln)) save.bestDeal = { name, mln: deal };
+      } else {
+        // Отпустил — подарим случайную наживку!
+        const pool = ['gost', 'montage', 'coffee'];
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        save.baits[chosen] = (save.baits[chosen] || 0) + 1;
+        const bObj = window.BAITS.find((b) => b.id === chosen);
+        showToast(`🌊 Отпущен с миром! За добрую карму +1 «${bObj.name}»`, 2600);
+      }
+
+      // Награды и баффы от трофеев и коллег
+      if (item.rewardBait) {
+        save.baits[item.rewardBait.id] = (save.baits[item.rewardBait.id] || 0) + item.rewardBait.amount;
+      }
+      if (item.buff) {
+        if (item.buff.type === 'lucky_cast') state.buffLucky = true;
+        if (item.buff.type === 'strong_line') state.buffStrongLine = true;
+      }
+      persistSave();
+    }
+
+    el.catchModal.classList.add('hidden');
+    state.phase = 'idle';
+    state.bobber = null;
+    state.currentCatch = null;
+    updateStatsUI();
+    updateActionButton();
+  }
+
+  function failFight(reason) {
+    window.fishingAudio.playSnap();
+    el.fightHud.classList.add('hidden');
+    el.biteAlert.classList.add('hidden');
+    state.phase = 'idle';
+    state.reeling = false;
+    state.bobber = null;
+    state.currentCatch = null;
+    showToast(reason, 2800);
+    updateActionButton();
+  }
+
+  // === Главный тик симуляции ===
+  function updateGame(dt, timeSec) {
+    renderer.update(dt, timeSec);
+    if (state.castAnim > 0) state.castAnim = Math.max(0, state.castAnim - dt * 2.4);
+
+    if (state.phase === 'casting') {
+      state.castTimer += dt;
+      const t = Math.min(1, state.castTimer / 0.62);
+      const b = state.bobber;
+      b.u = b.startU + (b.targetU - b.startU) * t;
+      b.v = b.startV + (b.targetV - b.startV) * t;
+      // Красивая парабола полёта с 25-го этажа!
+      b.zOffset = (1 - t) * 58 + Math.sin(t * Math.PI) * 34;
+
+      if (t >= 1) {
+        b.zOffset = 0;
+        state.phase = 'waiting';
+        state.waitTimer = 1.6 + Math.random() * 2.6;
+        state.nibbleTimer = 0.7 + Math.random() * 0.9;
+        renderer.addRipple(b.u, b.v, 18, 1.1);
+        renderer.addSplash(b.u, b.v, 12, !renderer.flooded);
+        window.fishingAudio.playSplash(!renderer.flooded);
+        updateActionButton();
+      }
+    } else if (state.phase === 'waiting') {
+      const b = state.bobber;
+      b.dip = Math.sin(timeSec * 3.1) * 0.12;
+      b.tilt = Math.sin(timeSec * 2.2) * 0.08;
+
+      state.nibbleTimer -= dt;
+      if (state.nibbleTimer <= 0) {
+        state.nibbleTimer = 0.8 + Math.random() * 1.1;
+        b.dip = 0.48;
+        b.tilt = (Math.random() - 0.5) * 0.35;
+        renderer.addRipple(b.u, b.v, 11, 0.65);
+        window.fishingAudio.playNibble();
+      }
+
+      state.waitTimer -= dt;
+      if (state.waitTimer <= 0) {
+        // ПОКЛЁВКА!
+        state.phase = 'biting';
+        state.biteWindow = 2.45;
+        el.biteAlert.classList.remove('hidden');
+        renderer.addRipple(b.u, b.v, 19, 1.2);
+        window.fishingAudio.playBiteBell();
+        updateActionButton();
+      }
+    } else if (state.phase === 'biting') {
+      const b = state.bobber;
+      b.dip = 0.75 + Math.sin(timeSec * 26) * 0.35;
+      b.tilt = Math.sin(timeSec * 22) * 0.42;
+      b.u += Math.sin(timeSec * 14) * dt * 2.5;
+      if (Math.random() < dt * 5) renderer.addRipple(b.u, b.v, 14, 0.9);
+
+      state.biteWindow -= dt;
+      if (state.biteWindow <= 0) {
+        failFight('😅 Прозевал поклёвку! Заказчик ушёл пить кофе к конкурентам...');
+      }
+    } else if (state.phase === 'fighting') {
+      const item = state.currentCatch;
+      const b = state.bobber;
+      const strength = item.fight || 0.5;
+      const lineResist = state.buffStrongLine ? 0.72 : 1.0;
+
+      // Циклы рывков рыбы (как в Русской рыбалке!)
+      state.surgeTimer -= dt;
+      if (state.surgeTimer <= 0) {
+        state.fishSurge = !state.fishSurge;
+        state.surgeTimer = state.fishSurge
+          ? 0.75 + strength * 0.95
+          : 1.1 + (1 - strength) * 0.9;
+        if (state.fishSurge) {
+          renderer.addSplash(b.u, b.v, 10, !renderer.flooded);
+          renderer.addRipple(b.u, b.v, 18, 1.1);
+        }
+      }
+
+      // Натяжение лески и подмотка дистанции
+      if (state.reeling) {
+        state.reelSpin += dt * 16;
+        const tensionGain = (state.fishSurge ? 0.52 + strength * 0.58 : 0.14 + strength * 0.16) * lineResist;
+        state.tension = Math.min(1, state.tension + tensionGain * dt);
+        const pullSpeed = state.fishSurge ? 11 * (1.15 - strength * 0.55) : 34 - strength * 12;
+        state.fishDist = Math.max(0, state.fishDist - pullSpeed * dt);
+        window.fishingAudio.playReelTick(state.tension);
+      } else {
+        const coolRate = state.fishSurge ? 0.24 : 0.48;
+        state.tension = Math.max(0.04, state.tension - coolRate * dt);
+        if (state.fishSurge) {
+          state.fishDist = Math.min(state.fishStartDist + 18, state.fishDist + (10 + strength * 16) * dt);
+        }
+      }
+
+      // Двигаем поплавок/рыбу по двору ближе к дому Лыжный пер., 2!
+      const ratio = Math.max(0, Math.min(1, state.fishDist / state.fishStartDist));
+      const swayU = Math.sin(timeSec * (state.fishSurge ? 7.5 : 3.2)) * (6 + strength * 14) * ratio;
+      b.u = -4 + (b.targetU + 4) * ratio + swayU;
+      b.v = 10 + (b.targetV - 10) * ratio;
+      if (Math.random() < dt * (state.fishSurge ? 9 : 4)) {
+        renderer.addRipple(b.u, b.v, 14, state.fishSurge ? 1.1 : 0.65);
+      }
+
+      // Проверка обрыва лески в красной зоне
+      if (state.tension >= 0.94) {
+        state.overheatTimer += dt;
+        if (state.overheatTimer > 0.75) {
+          failFight('💥 ОБРЫВ ЛЕСКИ! Слишком крупный заказчик — отпускай кнопку в красной зоне!');
+          return;
+        }
+      } else {
+        state.overheatTimer = Math.max(0, state.overheatTimer - dt * 1.4);
+      }
+
+      // Обновляем HUD боя
+      const pctT = Math.round(state.tension * 100);
+      const prog = Math.round((1 - Math.min(1, state.fishDist / state.fishStartDist)) * 100);
+      el.tensionPct.textContent = `${pctT}%`;
+      el.tensionFill.style.width = `${pctT}%`;
+      el.progressPct.textContent = `${prog}%`;
+      el.progressFill.style.width = `${prog}%`;
+      el.fightDist.textContent = `${Math.max(1, Math.round(state.fishDist))} м до крыши`;
+
+      if (state.tension > 0.82) {
+        el.fightStatus.textContent = '⚠️ ОПАСНО! ОТПУСТИ КНОПКУ — СТРАВИ ЛЕСКУ!';
+        el.fightStatus.style.color = '#f87171';
+      } else if (state.fishSurge) {
+        el.fightStatus.textContent = '🌊 РЫВОК! Уводит в сторону Школы № 777!';
+        el.fightStatus.style.color = '#fbbf24';
+      } else {
+        el.fightStatus.textContent = '💪 Устал — ТЯНИ НА 25-Й ЭТАЖ!';
+        el.fightStatus.style.color = '#4ade80';
+      }
+
+      if (state.fishDist <= 3) {
+        finishCatch();
+      }
+    }
+  }
+
+  // === Обработчики ввода (Мышь / Тач / Клавиатура) ===
+  function updateHover(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    state.hoverScreenX = x;
+    state.hoverScreenY = y;
+    const w = renderer.unproject(x, y, renderer.flooded ? 1.5 : 0.2);
+    if (w && w.u > -170 && w.u < 165 && w.v > 12 && w.v < 225) {
+      state.hoverWorld = w;
+      state.hoverZone = findZoneAt(w.u, w.v);
+      if (state.phase === 'idle') {
+        el.zoneName.textContent = `📍 ${state.hoverZone.name}`;
+        el.zoneHint.textContent = state.hoverZone.hint;
+      }
+    } else {
+      state.hoverWorld = null;
+      state.hoverZone = null;
+    }
+  }
+
+  function isModalOpen() {
+    return (
+      !el.welcomeModal.classList.contains('hidden') ||
+      !el.catchModal.classList.contains('hidden') ||
+      !el.logModal.classList.contains('hidden') ||
+      !el.giftModal.classList.contains('hidden')
+    );
+  }
+
+  canvas.addEventListener('pointermove', (e) => updateHover(e.clientX, e.clientY));
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (isModalOpen()) return;
+    updateHover(e.clientX, e.clientY);
+    if (state.phase === 'idle') {
+      if (state.hoverWorld) {
+        startCast(state.hoverWorld.u, state.hoverWorld.v);
+      } else {
+        // Если кликнули по небу/парапету — бросаем прямо в бухту у крыльца Школы № 777
+        startCast(17 + (Math.random() - 0.5) * 18, 74 + (Math.random() - 0.5) * 16);
+      }
+    } else if (state.phase === 'waiting') {
+      failFight('↩️ Рановато вымотал! Дождись поклёвки поплавка.');
+    } else if (state.phase === 'biting') {
+      triggerStrike();
+    } else if (state.phase === 'fighting') {
+      state.reeling = true;
+      updateActionButton();
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (state.reeling) {
+      state.reeling = false;
+      updateActionButton();
+    }
+  });
+
+  // Нижняя главная кнопка действия (удобно на телефоне!)
+  el.btnAction.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (state.phase === 'idle') {
+      const z = state.hoverZone || state.activeZone || window.FISHING_ZONES[1];
+      startCast(z.center[0] + (Math.random() - 0.5) * 26, z.center[1] + (Math.random() - 0.5) * 22);
+    } else if (state.phase === 'waiting') {
+      failFight('↩️ Снасть вымотана — выбирай новую точку во дворе!');
+    } else if (state.phase === 'biting') {
+      triggerStrike();
+    } else if (state.phase === 'fighting') {
+      state.reeling = true;
+      updateActionButton();
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (isModalOpen()) {
+      if (e.code === 'Escape') {
+        el.logModal.classList.add('hidden');
+        el.giftModal.classList.add('hidden');
+      }
+      return;
+    }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.phase === 'idle') {
+        const z = state.hoverZone || state.activeZone || window.FISHING_ZONES[1];
+        startCast(z.center[0] + (Math.random() - 0.5) * 26, z.center[1] + (Math.random() - 0.5) * 22);
+      } else if (state.phase === 'biting') {
+        triggerStrike();
+      } else if (state.phase === 'fighting') {
+        state.reeling = true;
+        updateActionButton();
+      }
+    } else if (e.key >= '1' && e.key <= '5') {
+      const idx = Number(e.key) - 1;
+      const b = window.BAITS[idx];
+      if (b && (b.infinite || (save.baits[b.id] || 0) > 0)) {
+        state.selectedBait = b.id;
+        renderBaitBar();
+        showToast(`${b.icon} Наживка: ${b.name}`, 1500);
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' && state.reeling) {
+      state.reeling = false;
+      updateActionButton();
+    }
+  });
+
+  // === Верхние кнопки HUD ===
+  el.btnFlood.addEventListener('click', () => {
+    renderer.flooded = !renderer.flooded;
+    el.btnFlood.textContent = renderer.flooded ? '🌊 Разлив' : '🏙️ Сухой двор';
+    showToast(
+      renderer.flooded
+        ? '🌊 Режим «Лахтинский разлив»: двор Лыжного, 2 и Школа № 777 под водой!'
+        : '🏙️ Режим «Сухой двор»: абсурдная рыбалка прямо по асфальту и школьному стадиону!',
+      2600
+    );
+  });
+
+  const timeModes = [
+    { id: 'dawn', label: '🌅 Зорька' },
+    { id: 'day', label: '☀️ День' },
+    { id: 'sunset', label: '🌇 Закат' }
+  ];
+  let timeIdx = 0;
+  el.btnTime.addEventListener('click', () => {
+    timeIdx = (timeIdx + 1) % timeModes.length;
+    renderer.timeOfDay = timeModes[timeIdx].id;
+    el.btnTime.textContent = timeModes[timeIdx].label;
+  });
+
+  el.btnMute.addEventListener('click', () => {
+    const muted = window.fishingAudio.toggleMute();
+    el.btnMute.textContent = muted ? '🔇' : '🔊';
+  });
+
+  // === Модалки ===
+  el.btnStart.addEventListener('click', () => {
+    el.welcomeModal.classList.add('hidden');
+    window.fishingAudio.ensure();
+    showToast('🎯 Кликни на крыльцо Школы № 777 или стадион, чтобы забросить!', 3000);
+  });
+
+  el.btnOpenGiftFromWelcome.addEventListener('click', () => openGiftModal());
+  el.btnGift.addEventListener('click', () => openGiftModal());
+  el.btnKeep.addEventListener('click', () => applyCatchOutcome(true));
+  el.btnRelease.addEventListener('click', () => applyCatchOutcome(false));
+
+  el.btnLog.addEventListener('click', () => {
+    const totalSpecies = window.CATCH_CATALOG.length;
+    const unlocked = Object.keys(save.collection).length;
+    el.logSubtitle.textContent = `Открыто ${unlocked} из ${totalSpecies} экземпляров • Всего выловлено: ${save.totalCaught}`;
+
+    el.recordsStrip.innerHTML = `
+      <div class="rec-box"><small>Самый тяжёлый трофей</small><strong>${
+        save.bestKg ? `${save.bestKg.name} (${save.bestKg.kg.toFixed(1)} кг)` : 'Пока нет'
+      }</strong></div>
+      <div class="rec-box"><small>Крупнейший контракт</small><strong>${
+        save.bestDeal ? `${save.bestDeal.name} (${save.bestDeal.mln.toFixed(1)} млн ₽)` : 'Пока нет'
+      }</strong></div>
+      <div class="rec-box"><small>Итого в садке</small><strong>${save.totalKg.toFixed(1)} кг • ${save.totalMln.toFixed(1)} млн ₽</strong></div>
+    `;
+
+    el.collectionGrid.innerHTML = '';
+    for (const item of window.CATCH_CATALOG) {
+      const rec = save.collection[item.id];
+      const div = document.createElement('div');
+      div.className = 'col-item' + (rec ? '' : ' locked');
+      const rar = window.RARITY_META[item.rarity];
+      div.innerHTML = `
+        <div>${window.renderCatchArtSVG(item, 128)}</div>
+        <div class="col-item-name">${rec ? displayName(item) : '???'}</div>
+        <div class="col-item-meta" style="color:${rec ? rar.color : ''}">${
+          rec
+            ? `Поймано: ${rec.count} • Макс: ${rec.maxKg.toFixed(1)} кг`
+            : `${window.CATEGORY_META[item.category].icon} ${rar.label}`
+        }</div>
+      `;
+      el.collectionGrid.appendChild(div);
+    }
+    el.logModal.classList.remove('hidden');
+  });
+
+  function openGiftModal() {
+    document.getElementById('cfgBossName').value = config.bossName || '';
+    document.getElementById('cfgCompany').value = config.companyName || '';
+    document.getElementById('cfgTitle').value = config.greetingTitle || '';
+    document.getElementById('cfgText').value = config.greetingText || '';
+    document.getElementById('cfgColSales').value = config.customNames.colleague_sales || '';
+    document.getElementById('cfgColTender').value = config.customNames.colleague_tender || '';
+    document.getElementById('cfgColAcc').value = config.customNames.colleague_accountant || '';
+    document.getElementById('cfgColEng').value = config.customNames.colleague_engineer || '';
+    document.getElementById('cfgPartLogist').value = config.customNames.partner_logist || '';
+    document.getElementById('cfgPartSupp').value = config.customNames.partner_supplier || '';
+    el.giftModal.classList.remove('hidden');
+  }
+
+  function readGiftForm() {
+    return {
+      bossName: document.getElementById('cfgBossName').value.trim() || window.DEFAULT_CONFIG.bossName,
+      companyName: document.getElementById('cfgCompany').value.trim() || window.DEFAULT_CONFIG.companyName,
+      greetingTitle: document.getElementById('cfgTitle').value.trim() || window.DEFAULT_CONFIG.greetingTitle,
+      greetingText: document.getElementById('cfgText').value.trim() || window.DEFAULT_CONFIG.greetingText,
+      customNames: {
+        colleague_sales: document.getElementById('cfgColSales').value.trim() || window.DEFAULT_CONFIG.customNames.colleague_sales,
+        colleague_tender: document.getElementById('cfgColTender').value.trim() || window.DEFAULT_CONFIG.customNames.colleague_tender,
+        colleague_accountant: document.getElementById('cfgColAcc').value.trim() || window.DEFAULT_CONFIG.customNames.colleague_accountant,
+        colleague_engineer: document.getElementById('cfgColEng').value.trim() || window.DEFAULT_CONFIG.customNames.colleague_engineer,
+        partner_logist: document.getElementById('cfgPartLogist').value.trim() || window.DEFAULT_CONFIG.customNames.partner_logist,
+        partner_supplier: document.getElementById('cfgPartSupp').value.trim() || window.DEFAULT_CONFIG.customNames.partner_supplier
+      }
+    };
+  }
+
+  el.giftForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    config = readGiftForm();
+    saveConfig(config);
+    applyConfigToUI();
+    el.giftModal.classList.add('hidden');
+    showToast('✅ Персонализация подарка сохранена!');
+  });
+
+  el.btnCopyLink.addEventListener('click', () => {
+    config = readGiftForm();
+    saveConfig(config);
+    applyConfigToUI();
+    const json = JSON.stringify(config);
+    const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const shareUrl = `${location.origin}${location.pathname}#gift=${b64}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl).then(
+        () => showToast('🔗 Ссылка-подарок скопирована! Просто отправьте её руководителю.'),
+        () => {
+          location.hash = `gift=${b64}`;
+          showToast('🔗 Ссылка обновлена в адресной строке — скопируйте её!');
+        }
+      );
+    } else {
+      location.hash = `gift=${b64}`;
+      showToast('🔗 Ссылка обновлена в адресной строке — скопируйте её!');
+    }
+  });
+
+  el.btnResetProgress.addEventListener('click', () => {
+    save = defaultSave();
+    persistSave();
+    updateStatsUI();
+    showToast('🧹 Садок и рекорды очищены.');
+  });
+
+  document.querySelectorAll('[data-close]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById(btn.dataset.close).classList.add('hidden');
+    });
+  });
+
+  // === Ресайз и игровой цикл ===
+  function handleResize() {
+    renderer.resize(window.innerWidth, window.innerHeight);
+  }
+  window.addEventListener('resize', handleResize);
+  handleResize();
+
+  applyConfigToUI();
+  updateStatsUI();
+  updateActionButton();
+
+  // Экспорт отладочного хука для автотестов
+  window.__GAME_DEBUG__ = { state, renderer, startCast, triggerStrike, finishCatch };
+
+  let lastTs = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    const timeSec = now / 1000;
+    updateGame(dt, timeSec);
+    renderer.render(state, timeSec);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
+</html>

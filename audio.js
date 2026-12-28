@@ -1,0 +1,224 @@
+// Процедурный звуковой движок (Web Audio API) — работает оффлайн без внешних mp3
+
+class FishingAudio {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.lastReelTick = 0;
+    this.lastCreak = 0;
+  }
+
+  ensure() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    return this.muted;
+  }
+
+  playCast() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Filtered noise whoosh
+    const dur = 0.28;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(520, now);
+    filter.frequency.exponentialRampToValueAtTime(1950, now + dur * 0.65);
+    filter.frequency.exponentialRampToValueAtTime(650, now + dur);
+    filter.Q.value = 1.8;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(now);
+  }
+
+  playSplash(isDry = false) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (isDry) {
+      // Comical soft asphalt boing/thump
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+      return;
+    }
+    // Plop tone
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.09);
+    g.gain.setValueAtTime(0.16, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.14);
+
+    // Water splash hiss
+    const dur = 0.24;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.8);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1100, now);
+    bp.Q.value = 0.8;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.14, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(bp).connect(ng).connect(ctx.destination);
+    src.start(now);
+  }
+
+  playNibble() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(290, now + 0.07);
+    g.gain.setValueAtTime(0.08, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  }
+
+  playBiteBell() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.13].forEach((delay, idx) => {
+      const osc = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc2.type = 'triangle';
+      const base = idx === 0 ? 1180 : 1480;
+      osc.frequency.setValueAtTime(base, now + delay);
+      osc2.frequency.setValueAtTime(base * 2.02, now + delay);
+      g.gain.setValueAtTime(0.16, now + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.28);
+      osc.connect(g);
+      osc2.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + delay);
+      osc2.start(now + delay);
+      osc.stop(now + delay + 0.3);
+      osc2.stop(now + delay + 0.3);
+    });
+  }
+
+  playReelTick(tension) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const nowMs = performance.now();
+    const interval = Math.max(48, 125 - tension * 65);
+    if (nowMs - this.lastReelTick < interval) return;
+    this.lastReelTick = nowMs;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(520 + tension * 480, now);
+    g.gain.setValueAtTime(0.035, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.03);
+
+    if (tension > 0.78 && nowMs - this.lastCreak > 210) {
+      this.lastCreak = nowMs;
+      const c = ctx.createOscillator();
+      const cg = ctx.createGain();
+      c.type = 'sawtooth';
+      c.frequency.setValueAtTime(190 + tension * 90, now);
+      c.frequency.linearRampToValueAtTime(140, now + 0.09);
+      cg.gain.setValueAtTime(0.05, now);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      c.connect(cg).connect(ctx.destination);
+      c.start(now);
+      c.stop(now + 0.11);
+    }
+  }
+
+  playCatch(rarity) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes =
+      rarity === 'legend'
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+        : rarity === 'trophy'
+        ? [440, 554.37, 659.25, 880]
+        : rarity === 'snag'
+        ? [310, 260, 210]
+        : [440, 554.37, 659.25];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = rarity === 'snag' ? 'triangle' : 'sine';
+      const t = now + i * 0.095;
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.44);
+    });
+  }
+
+  playSnap() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(480, now);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.25);
+    g.gain.setValueAtTime(0.16, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+}
+
+window.fishingAudio = new FishingAudio();
