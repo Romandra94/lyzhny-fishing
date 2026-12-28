@@ -1,4 +1,5 @@
 // Процедурный звуковой движок (Web Audio API) — работает оффлайн без внешних mp3
+// Включает звуки заброса, всплеска, удара о стену/школу, зацепа, рывков удочки и вываживания
 
 class FishingAudio {
   constructor() {
@@ -30,7 +31,6 @@ class FishingAudio {
     const ctx = this.ensure();
     if (!ctx) return;
     const now = ctx.currentTime;
-    // Filtered noise whoosh
     const dur = 0.28;
     const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
     const data = buf.getChannelData(0);
@@ -42,9 +42,9 @@ class FishingAudio {
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.setValueAtTime(520, now);
-    filter.frequency.exponentialRampToValueAtTime(1950, now + dur * 0.65);
-    filter.frequency.exponentialRampToValueAtTime(650, now + dur);
-    filter.Q.value = 1.8;
+    filter.frequency.exponentialRampToValueAtTime(2100, now + dur * 0.65);
+    filter.frequency.exponentialRampToValueAtTime(620, now + dur);
+    filter.Q.value = 1.9;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.01, now);
     gain.gain.linearRampToValueAtTime(0.18, now + 0.08);
@@ -58,12 +58,11 @@ class FishingAudio {
     if (!ctx) return;
     const now = ctx.currentTime;
     if (isDry) {
-      // Comical soft asphalt boing/thump
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(210, now);
-      osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
+      osc.frequency.setValueAtTime(200, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.14);
       gain.gain.setValueAtTime(0.18, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
       osc.connect(gain).connect(ctx.destination);
@@ -71,20 +70,18 @@ class FishingAudio {
       osc.stop(now + 0.16);
       return;
     }
-    // Plop tone
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(260, now);
-    osc.frequency.exponentialRampToValueAtTime(620, now + 0.09);
+    osc.frequency.setValueAtTime(250, now);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.09);
     g.gain.setValueAtTime(0.16, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
     osc.connect(g).connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.14);
 
-    // Water splash hiss
-    const dur = 0.24;
+    const dur = 0.26;
     const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) {
@@ -94,13 +91,110 @@ class FishingAudio {
     src.buffer = buf;
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1100, now);
+    bp.frequency.setValueAtTime(1150, now);
     bp.Q.value = 0.8;
     const ng = ctx.createGain();
-    ng.gain.setValueAtTime(0.14, now);
+    ng.gain.setValueAtTime(0.15, now);
     ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
     src.connect(bp).connect(ng).connect(ctx.destination);
     src.start(now);
+  }
+
+  // Глухой «БОНК!» при ударе о фасад школы / окно / баскетбольный щит
+  playBounce(metallic = false) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = metallic ? 'triangle' : 'sine';
+    osc2.type = 'square';
+    osc.frequency.setValueAtTime(metallic ? 540 : 280, now);
+    osc.frequency.exponentialRampToValueAtTime(metallic ? 240 : 95, now + 0.16);
+    osc2.frequency.setValueAtTime(metallic ? 1120 : 410, now);
+    osc2.frequency.exponentialRampToValueAtTime(150, now + 0.09);
+    g.gain.setValueAtTime(0.22, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(g);
+    osc2.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 0.19);
+    osc2.stop(now + 0.12);
+  }
+
+  // Хруст / шуршание при зацепе за дерево, камыши, забор или крышу школы
+  playSnag(kind = 'foliage') {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.24;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filt = ctx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(kind === 'building' ? 680 : 1650, now);
+    filt.Q.value = 1.4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.18, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(filt).connect(g).connect(ctx.destination);
+    src.start(now);
+
+    // Тревожный низкий тон зацепа
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.linearRampToValueAtTime(145, now + 0.19);
+    og.gain.setValueAtTime(0.10, now);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+    osc.connect(og).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.22);
+  }
+
+  // Хлёсткий рывок удилищем при освобождении зацепа!
+  playJerk(tension = 0.4) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(280 + tension * 340, now);
+    osc.frequency.exponentialRampToValueAtTime(760 + tension * 420, now + 0.06);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.13);
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  // Радостный «чпок!» при освобождении снасти из зацепа
+  playFree() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [380, 560, 740].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.055);
+      g.gain.setValueAtTime(0.13, now + i * 0.055);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.16);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now + i * 0.055);
+      osc.stop(now + i * 0.055 + 0.17);
+    });
   }
 
   playNibble() {
