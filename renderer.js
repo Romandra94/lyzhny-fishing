@@ -28,13 +28,14 @@ class Courtyard3DRenderer {
     this.clouds = [];
     this.snagShakeMap = new Map();
 
-    // Инициализация Three.js
+    // Инициализация Three.js (оптимизировано для MacBook Retina и iPhone Safari!)
+    this.isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !this.isMobile,
       powerPreference: 'high-performance'
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2));
     this.renderer.setSize(this.width, this.height, false);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -266,8 +267,8 @@ class Courtyard3DRenderer {
     this.sunLight = new THREE.DirectionalLight(0xfff1d6, 1.35);
     this.sunLight.position.set(-160, 195, -90);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.width = 2048;
-    this.sunLight.shadow.mapSize.height = 2048;
+    this.sunLight.shadow.mapSize.width = this.isMobile ? 1024 : 2048;
+    this.sunLight.shadow.mapSize.height = this.isMobile ? 1024 : 2048;
     this.sunLight.shadow.camera.near = 20;
     this.sunLight.shadow.camera.far = 620;
     const d = 220;
@@ -1319,6 +1320,15 @@ class Courtyard3DRenderer {
     this.cameraMode = mode;
   }
 
+  setRodAppearance(rod) {
+    if (!rod) return;
+    if (this.rodMat && rod.color !== undefined) this.rodMat.color.setHex(rod.color);
+    if (this.rodTipMat && rod.tipColor !== undefined) {
+      this.rodTipMat.color.setHex(rod.tipColor);
+      this.rodTipMat.emissive.setHex(rod.tipColor);
+    }
+  }
+
   setMouseParallax(nx, ny) {
     this.parallaxTargetX = Math.max(-1, Math.min(1, nx));
     this.parallaxTargetY = Math.max(-1, Math.min(1, ny));
@@ -1632,6 +1642,7 @@ class Courtyard3DRenderer {
     const castKick = state.castAnim > 0 ? Math.sin(state.castAnim * Math.PI) * 1.65 : 0;
     const jerkKickX = state.jerkAnim > 0 ? Math.sin(state.jerkAnim * Math.PI * 2) * 1.25 * state.jerkDir : 0;
     const jerkKickY = state.jerkAnim > 0 ? Math.sin(state.jerkAnim * Math.PI) * 1.35 : 0;
+    const leanX = state.rodLeanX || 0;
     const bend =
       state.phase === 'fighting' ? state.tension * 1.65 + (state.reeling ? 0.35 : 0)
       : state.phase === 'snagged' ? 0.75 + state.tension * 1.35
@@ -1641,9 +1652,9 @@ class Courtyard3DRenderer {
     const aimShiftX = state.hoverNormX ? state.hoverNormX * 0.95 : 0;
 
     const p0Local = new THREE.Vector3(1.55, -2.55, -4.4);
-    const p1Local = new THREE.Vector3(1.18 + jerkKickX * 0.2, -1.65 + castKick * 0.35 + jerkKickY * 0.3, -6.2);
-    const p2Local = new THREE.Vector3(0.65 + aimShiftX * 0.45 + jerkKickX * 0.65, -0.75 + castKick * 0.8 + jerkKickY * 0.7 - bend * 0.38, -8.5);
-    const p3Local = new THREE.Vector3(0.15 + aimShiftX + sway + jerkKickX, -0.15 + castKick * 1.15 + jerkKickY - bend * 1.15, -10.8);
+    const p1Local = new THREE.Vector3(1.18 + jerkKickX * 0.2 + leanX * 0.35, -1.65 + castKick * 0.35 + jerkKickY * 0.3, -6.2);
+    const p2Local = new THREE.Vector3(0.65 + aimShiftX * 0.45 + jerkKickX * 0.65 + leanX * 0.85, -0.75 + castKick * 0.8 + jerkKickY * 0.7 - bend * 0.38, -8.5);
+    const p3Local = new THREE.Vector3(0.15 + aimShiftX + sway + jerkKickX + leanX * 1.4, -0.15 + castKick * 1.15 + jerkKickY - bend * 1.15, -10.8);
 
     const p0 = p0Local.applyMatrix4(this.camera.matrixWorld);
     const p1 = p1Local.applyMatrix4(this.camera.matrixWorld);
