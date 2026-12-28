@@ -1,32 +1,28 @@
-// Главный игровой цикл 3D-рыбалки «Второй смены» (Лыжный пер., д. 2 -> ИТШ № 777)
-// Новая механика боя: выносливость рыбы, QTE-выкачивание, контр-увод, внезапные рабочие события,
-// Ультиматум шефа «НАДО БЫЛО ВЧЕРА!», магазин снастей (удочки, Анти-БПЛА сетки, наживки) + MacBook & iPhone!
+// Главный игровой цикл 3D-рыбалки с крыши Лыжного пер., д. 2
+// Баланс: усталость рыбы, реальные помехи (ветер, чайка, звонок, уводы),
+// редкие бонусы-выручалки ТОЛЬКО в тяжёлом бою со сложной рыбой, и снасти, влияющие на клёв.
 
 (function () {
-  const STORAGE_KEY_SAVE = 'lyzhny_fishing_save_v2';
-  const STORAGE_KEY_CFG = 'lyzhny_fishing_cfg_v2';
+  const STORAGE_KEY_SAVE = 'lyzhny_fishing_save_v3';
+  const STORAGE_KEY_CFG = 'lyzhny_fishing_cfg_v3';
 
   const canvas = document.getElementById('scene');
   const renderer = new window.CourtyardRenderer(canvas);
   const sonarCanvas = document.getElementById('sonarCanvas');
   const sonar = sonarCanvas ? new window.CourtyardSonar(sonarCanvas) : null;
 
-  // === Персонализация ===
+  // === Персонализация открытки ===
   function loadConfig() {
     let cfg = JSON.parse(JSON.stringify(window.DEFAULT_CONFIG));
     try {
       const saved = localStorage.getItem(STORAGE_KEY_CFG);
-      if (saved) {
-        const p = JSON.parse(saved);
-        cfg = { ...cfg, ...p, customNames: { ...cfg.customNames, ...(p.customNames || {}) } };
-      }
+      if (saved) cfg = { ...cfg, ...JSON.parse(saved) };
     } catch (_) {}
     try {
       if (location.hash && location.hash.startsWith('#gift=')) {
         const b64 = location.hash.slice(6).replace(/-/g, '+').replace(/_/g, '/');
         const jsonStr = decodeURIComponent(escape(atob(b64)));
-        const p = JSON.parse(jsonStr);
-        cfg = { ...cfg, ...p, customNames: { ...cfg.customNames, ...(p.customNames || {}) } };
+        cfg = { ...cfg, ...JSON.parse(jsonStr) };
       }
     } catch (_) {}
     return cfg;
@@ -43,7 +39,7 @@
       totalCaught: 0,
       totalKg: 0,
       totalMln: 0,
-      budgetMln: 10.0, // Стартовый бюджет «Второй смены», чтобы сразу попробовать улучшения!
+      budgetMln: 0.0,
       ownedRods: ['rod_start'],
       equippedRod: 'rod_start',
       ownedLines: ['line_start'],
@@ -86,12 +82,6 @@
   function getEquippedLine() {
     return window.LINES.find((l) => l.id === save.equippedLine) || window.LINES[0];
   }
-  function displayName(item) {
-    if (item.customKey && config.customNames && config.customNames[item.customKey]) {
-      return config.customNames[item.customKey];
-    }
-    return item.name;
-  }
 
   // === Состояние игры ===
   const state = {
@@ -119,24 +109,29 @@
     snagProgress: 0,
     lastMouseX: null,
     lastFlickTime: 0,
-    // Динамический бой (выносливость рыбы + QTE + события + Ультиматум!)
+    // Вываживание (сбалансированный бой с усталостью, помехами и редкими бонусами!)
     reeling: false,
     tension: 0.25,
     overheatTimer: 0,
-    fishStamina: 100, // 100 -> 0 (когда устала — идёт в 2.6× легче!)
-    fishStunTimer: 0, // Оглушение от «НАДО БЫЛО ВЧЕРА!» или БПЛА-сетки
+    fishStamina: 100,
+    fishStunTimer: 0,
+    espressoTimer: 0,
+    gullTimer: 0,
+    callTimer: 0,
     fishSurge: false,
     surgeTimer: 0,
     fishStartDist: 100,
     fishDist: 100,
     reelSpin: 0,
-    ultCharge: 100, // На старте заряжен на 100%, чтобы Дмитрий сразу оценил прикол!
-    // Активный QTE / рабочее событие во время боя
-    activeQte: null, // { type: 'pump'|'left'|'right'|'event', title, sub, btnText, key, maxTime, remTime, eventObj }
-    qteCooldown: 1.8,
-    eventTriggeredThisFight: false,
-    dealMult: 1.0,
-    // Баффы от коллег
+    fightElapsed: 0,
+    highTensionCount: 0,
+    wasHighTension: false,
+    // Слот для помех и редких бонусов (обычно скрыт!)
+    combatEvent: null, // { kind: 'hazard_passive'|'hazard_steer'|'bonus', id, title, sub, btnText, key, altKey, maxTime, remTime }
+    hazardCooldown: 3.4,
+    bonusCheckCooldown: 6.5,
+    bonusOfferedThisFight: false,
+    // Одноразовые баффы от пойманных трофеев
     buffLucky: false,
     buffStrongLine: false,
     buffTiredFish: false
@@ -145,7 +140,6 @@
   // === DOM ===
   const el = {
     zoneOverlay: document.getElementById('zoneOverlay'),
-    ultFlash: document.getElementById('ultFlash'),
     hudTitle: document.getElementById('hudTitle'),
     hudBossSub: document.getElementById('hudBossSub'),
     statCount: document.getElementById('statCount'),
@@ -174,20 +168,17 @@
     fightHud: document.getElementById('fightHud'),
     fightStatus: document.getElementById('fightStatus'),
     fightDist: document.getElementById('fightDist'),
-    staminaLabel: document.getElementById('staminaLabel'),
     staminaPct: document.getElementById('staminaPct'),
     staminaFill: document.getElementById('staminaFill'),
     tensionPct: document.getElementById('tensionPct'),
     tensionFill: document.getElementById('tensionFill'),
     progressPct: document.getElementById('progressPct'),
     progressFill: document.getElementById('progressFill'),
-    qteBox: document.getElementById('qteBox'),
-    qteTitle: document.getElementById('qteTitle'),
-    qteSub: document.getElementById('qteSub'),
-    btnQte: document.getElementById('btnQte'),
-    qteTimerFill: document.getElementById('qteTimerFill'),
-    btnUltimatum: document.getElementById('btnUltimatum'),
-    ultPct: document.getElementById('ultPct'),
+    combatEventBox: document.getElementById('combatEventBox'),
+    combatEventTitle: document.getElementById('combatEventTitle'),
+    combatEventSub: document.getElementById('combatEventSub'),
+    btnCombatEvent: document.getElementById('btnCombatEvent'),
+    combatEventTimer: document.getElementById('combatEventTimer'),
     zonePill: document.getElementById('zonePill'),
     zoneName: document.getElementById('zoneName'),
     gearSummary: document.getElementById('gearSummary'),
@@ -235,7 +226,7 @@
   });
 
   let toastTimer = null;
-  function showToast(msg, duration = 2700) {
+  function showToast(msg, duration = 2600) {
     el.toast.textContent = msg;
     el.toast.classList.remove('hidden');
     clearTimeout(toastTimer);
@@ -243,8 +234,8 @@
   }
 
   function applyConfigToUI() {
-    el.hudTitle.textContent = config.greetingTitle || 'Рыбалка с крыши Лыжного, 2';
-    el.hudBossSub.textContent = `${config.bossName} • ${config.companyName}`;
+    el.hudTitle.textContent = config.greetingTitle || 'Рыбалка с крыши';
+    el.hudBossSub.textContent = `Лыжный пер., 2 • ${config.companyName}`;
     el.welcomeTitle.textContent = config.greetingTitle;
     el.welcomeBoss.textContent = config.bossName;
     el.welcomeDesc.textContent = config.greetingText;
@@ -258,17 +249,17 @@
     el.statCount.textContent = String(save.totalCaught);
     el.statKg.textContent = `${save.totalKg.toFixed(1)} кг`;
     el.statBudget.textContent = `${save.budgetMln.toFixed(1)} млн ₽`;
-    el.gearSummary.textContent = `${rod.icon} ${rod.name.split(' ')[0]} • ${line.icon} ${line.name.split(' ')[0]} (нажми для смены)`;
+    el.gearSummary.textContent = `${rod.icon} ${rod.short} • ${line.icon} ${line.short}`;
     renderBaitBar();
     updateBuffBanner();
   }
 
   function updateBuffBanner() {
     const msgs = [];
-    if (state.buffLucky) msgs.push('🍀 ×2 шанс трофея');
-    if (state.buffStrongLine) msgs.push('💪 +35% к силе снасти');
-    if (state.buffTiredFish) msgs.push('🧔 Мудрость Антона: рыба устаёт быстрее');
-    if (msgs.length) {
+    if (state.buffLucky) msgs.push('🏫 Наводка: ×2 шанс на трофей');
+    if (state.buffStrongLine) msgs.push('☕ Бодрость: катушка крутится резвее');
+    if (state.buffTiredFish) msgs.push('🧔 Опыт: соперник устанет быстрее');
+    if (msgs.length && state.phase === 'idle') {
       el.buffBanner.textContent = msgs.join('  •  ');
       el.buffBanner.classList.remove('hidden');
     } else {
@@ -292,17 +283,16 @@
       btn.addEventListener('click', () => {
         state.selectedBait = b.id;
         renderBaitBar();
-        showToast(`${b.icon} ${b.name}: ${b.desc}`, 2200);
+        showToast(`${b.icon} ${b.name}: ${b.desc}`, 2100);
       });
       el.baitBar.appendChild(btn);
     }
   }
 
-  // === МАГАЗИН / АРСЕНАЛ СНАСТЕЙ «ВТОРОЙ СМЕНЫ» ===
+  // === Магазин снастей ===
   function renderShop() {
     el.shopBudget.textContent = `${save.budgetMln.toFixed(1)} млн ₽`;
 
-    // Удилища
     el.shopRods.innerHTML = '';
     for (const r of window.RODS) {
       const owned = save.ownedRods.includes(r.id);
@@ -313,14 +303,13 @@
         ? `<button class="shop-item-btn active-tag">✓ В руках</button>`
         : owned
         ? `<button class="shop-item-btn equip">Выбрать</button>`
-        : `<button class="shop-item-btn buy" ${save.budgetMln < r.priceMln ? 'disabled' : ''}>Купить за ${r.priceMln} млн ₽</button>`;
+        : `<button class="shop-item-btn buy" ${save.budgetMln < r.priceMln ? 'disabled' : ''}>Купить • ${r.priceMln} млн ₽</button>`;
       card.innerHTML = `
         <div class="shop-item-head"><span>${r.icon}</span><span>${r.name}</span></div>
         <div class="shop-item-desc">${r.desc}</div>
         ${btnHtml}
       `;
-      const btn = card.querySelector('button');
-      btn.addEventListener('click', () => {
+      card.querySelector('button').addEventListener('click', () => {
         if (eq) return;
         if (!owned) {
           if (save.budgetMln < r.priceMln) return;
@@ -332,12 +321,10 @@
         window.fishingAudio.playEquip();
         updateStatsUI();
         renderShop();
-        showToast(`${r.icon} Установлено удилище: ${r.name}!`, 2200);
       });
       el.shopRods.appendChild(card);
     }
 
-    // Лески и Сетки
     el.shopLines.innerHTML = '';
     for (const l of window.LINES) {
       const owned = save.ownedLines.includes(l.id);
@@ -348,14 +335,13 @@
         ? `<button class="shop-item-btn active-tag">✓ Намотана</button>`
         : owned
         ? `<button class="shop-item-btn equip">Выбрать</button>`
-        : `<button class="shop-item-btn buy" ${save.budgetMln < l.priceMln ? 'disabled' : ''}>Купить за ${l.priceMln} млн ₽</button>`;
+        : `<button class="shop-item-btn buy" ${save.budgetMln < l.priceMln ? 'disabled' : ''}>Купить • ${l.priceMln} млн ₽</button>`;
       card.innerHTML = `
         <div class="shop-item-head"><span>${l.icon}</span><span>${l.name}</span></div>
         <div class="shop-item-desc">${l.desc}</div>
         ${btnHtml}
       `;
-      const btn = card.querySelector('button');
-      btn.addEventListener('click', () => {
+      card.querySelector('button').addEventListener('click', () => {
         if (eq) return;
         if (!owned) {
           if (save.budgetMln < l.priceMln) return;
@@ -367,12 +353,10 @@
         window.fishingAudio.playEquip();
         updateStatsUI();
         renderShop();
-        showToast(`${l.icon} Установлена: ${l.name}!`, 2200);
       });
       el.shopLines.appendChild(card);
     }
 
-    // Докупка наживок
     el.shopBaits.innerHTML = '';
     for (const b of window.BAITS) {
       if (b.infinite) continue;
@@ -380,10 +364,10 @@
       const card = document.createElement('div');
       card.className = 'shop-item';
       card.innerHTML = `
-        <div class="shop-item-head"><span>${b.icon}</span><span>${b.name} (${cur} шт.)</span></div>
+        <div class="shop-item-head"><span>${b.icon}</span><span>${b.name} (${cur})</span></div>
         <div class="shop-item-desc">${b.desc}</div>
         <button class="shop-item-btn buy" ${save.budgetMln < b.packPriceMln ? 'disabled' : ''}>
-          +${b.packSize} шт. за ${b.packPriceMln} млн ₽
+          +${b.packSize} шт. • ${b.packPriceMln} млн ₽
         </button>
       `;
       card.querySelector('button').addEventListener('click', () => {
@@ -424,11 +408,11 @@
       const zw = (zone.weights && zone.weights[item.category]) || 1;
       const bw = (bait.bonus && bait.bonus[item.category]) || 1;
       let rw = 1.0;
-      if (item.rarity === 'common') rw = 1.45;
-      else if (item.rarity === 'rare') rw = 1.15 * Math.pow(trophyMult, 0.35);
-      else if (item.rarity === 'trophy') rw = 0.62 * Math.pow(trophyMult, 0.72);
-      else if (item.rarity === 'legend') rw = 0.24 * trophyMult;
-      else if (item.rarity === 'snag') rw = 0.75 / Math.pow(trophyMult, 0.45);
+      if (item.rarity === 'common') rw = 1.5;
+      else if (item.rarity === 'rare') rw = 1.1 * Math.pow(trophyMult, 0.35);
+      else if (item.rarity === 'trophy') rw = 0.52 * Math.pow(trophyMult, 0.72);
+      else if (item.rarity === 'legend') rw = 0.2 * trophyMult;
+      else if (item.rarity === 'snag') rw = 0.72 / Math.pow(trophyMult, 0.45);
       return { item, w: Math.max(0.02, zw * bw * rw) };
     });
     const totalW = weighted.reduce((s, x) => s + x.w, 0);
@@ -442,13 +426,10 @@
 
   function updateActionButton() {
     el.btnAction.classList.remove('danger', 'reeling', 'snag-btn');
-    if (state.phase === 'idle') {
-      el.btnAction.textContent = '🎣 Забросить';
-    } else if (state.phase === 'casting' || state.phase === 'bouncing') {
-      el.btnAction.textContent = '✈️ Летит...';
-    } else if (state.phase === 'waiting') {
-      el.btnAction.textContent = '↩️ Вымотать';
-    } else if (state.phase === 'biting') {
+    if (state.phase === 'idle') el.btnAction.textContent = '🎣 Забросить';
+    else if (state.phase === 'casting' || state.phase === 'bouncing') el.btnAction.textContent = '✈️ Летит...';
+    else if (state.phase === 'waiting') el.btnAction.textContent = '↩️ Вымотать';
+    else if (state.phase === 'biting') {
       el.btnAction.textContent = '⚡ ПОДСЕЧЬ!';
       el.btnAction.classList.add('danger');
     } else if (state.phase === 'snagged') {
@@ -460,13 +441,12 @@
     }
   }
 
-  // === ЗАЦЕП И ПОДЁРГИВАНИЕ УДОЧКИ ===
+  // === ЗАЦЕПЫ ===
   function enterSnag(obstacle, u, v, y) {
-    // Защита лески / Анти-БПЛА сетки от зацепов за ветки и камыши!
     const line = getEquippedLine();
     if ((obstacle.kind === 'tree' || obstacle.kind === 'reeds' || obstacle.kind === 'fence') && Math.random() < line.snagDodge) {
       renderer.addSplash(u, v, 10, 'leaves', y);
-      showToast(`${line.icon} «${line.name}» проскочила сквозь «${obstacle.name}» без зацепа!`, 2400);
+      showToast(`${line.icon} «${line.short}» проскочила сквозь «${obstacle.name}» без зацепа!`, 2200);
       landOnWater();
       return;
     }
@@ -485,8 +465,9 @@
     renderer.shakeObstacle(obstacle.id, 0.9);
     window.fishingAudio.playSnag(isFoliage ? 'foliage' : 'building');
 
-    el.snagTitle.textContent = `🪝 ЗАЦЕП! ${obstacle.name}`;
+    el.snagTitle.textContent = `🪝 Зацеп: ${obstacle.name}`;
     el.toast.classList.add('hidden');
+    el.buffBanner.classList.add('hidden');
     el.snagHud.classList.remove('hidden');
     el.zoneName.textContent = `🪝 Зацеп: ${obstacle.name}`;
     updateActionButton();
@@ -500,19 +481,19 @@
     state.jerkAnim = 1.0;
     state.jerkDir = -state.jerkDir;
 
-    const tensionAdd = (0.21 + Math.random() * 0.08) / line.strength * (state.buffStrongLine ? 0.72 : 1.0);
+    const tensionAdd = (0.21 + Math.random() * 0.08) / line.strength;
     state.tension = Math.min(1, state.tension + tensionAdd);
-    const gain = (state.tension > 0.86 ? 10 : 19 + Math.random() * 7) * rod.jerkPower;
+    const gain = (state.tension > 0.86 ? 9 : 18 + Math.random() * 7) * rod.jerkPower;
     state.snagProgress = Math.min(100, state.snagProgress + gain);
 
     const isFoliage = ob && (ob.kind === 'tree' || ob.kind === 'reeds');
     if (ob) renderer.shakeObstacle(ob.id, 0.55);
-    renderer.triggerShake(0.45);
+    renderer.triggerShake(0.42);
     renderer.addSplash(state.bobber.u, state.bobber.v, 8, isFoliage ? 'leaves' : 'sparks', state.bobber.y);
     window.fishingAudio.playJerk(state.tension);
 
     if (state.tension >= 0.97) {
-      failFight(`💥 ОБРЫВ! Крючок остался на объекте «${ob ? ob.name : 'препятствие'}»! Совет: поставь Анти-БПЛА сетку в 🧰 Снастях!`);
+      failFight(`💥 Обрыв! Крючок остался на объекте «${ob ? ob.name : 'препятствие'}».`);
       return;
     }
 
@@ -522,7 +503,7 @@
       const obName = ob ? ob.name : 'препятствие';
       state.snagObstacle = null;
 
-      if (Math.random() < 0.35) {
+      if (Math.random() < 0.32) {
         const snagItem = pickCatch(state.activeZone, state.selectedBait, true);
         state.currentCatch = snagItem;
         state.currentKg = +(snagItem.minKg + Math.random() * (snagItem.maxKg - snagItem.minKg)).toFixed(2);
@@ -531,7 +512,8 @@
       } else {
         state.phase = 'idle';
         state.bobber = null;
-        showToast(`✨ Свободно! Ловко выдернул удочку (${obName})!`, 2300);
+        showToast(`✨ Снасть свободна (${obName})!`, 2100);
+        updateBuffBanner();
         updateActionButton();
       }
     }
@@ -563,6 +545,7 @@
       vu: 0, vv: 0, vy: 0, dip: 0, tilt: 0
     };
 
+    el.buffBanner.classList.add('hidden');
     el.zoneName.textContent = `📍 ${zone.name}`;
     window.fishingAudio.playCast();
     updateActionButton();
@@ -572,8 +555,8 @@
     const b = state.bobber;
     b.y = renderer.flooded ? 1.65 : 0.35;
     state.phase = 'waiting';
-    state.waitTimer = 1.4 + Math.random() * 2.2;
-    state.nibbleTimer = 0.65 + Math.random() * 0.85;
+    state.waitTimer = 1.5 + Math.random() * 2.3;
+    state.nibbleTimer = 0.65 + Math.random() * 0.9;
     state.activeZone = findZoneAt(b.u, b.v);
     el.zoneName.textContent = `📍 ${state.activeZone.name}`;
     renderer.addRipple(b.u, b.v, 18, 1.15);
@@ -582,7 +565,7 @@
     updateActionButton();
   }
 
-  // === ПОДСЕЧКА И СТАРТ ДИНАМИЧНОГО БОЯ ===
+  // === ПОДСЕЧКА И НАЧАЛО СБАЛАНСИРОВАННОГО БОЯ ===
   function triggerStrike() {
     if (state.phase !== 'biting') return;
     const item = pickCatch(state.activeZone, state.selectedBait);
@@ -595,192 +578,192 @@
     state.currentCatch = item;
     state.currentKg = kg;
     state.currentDeal = deal;
-    state.dealMult = 1.0;
     state.phase = 'fighting';
-    state.tension = 0.30;
+    state.tension = 0.28;
     state.overheatTimer = 0;
-    state.fishStamina = item.rarity === 'snag' ? 35 : 100;
+    state.fishStamina = item.rarity === 'snag' ? 32 : 100;
     state.fishStunTimer = 0;
+    state.espressoTimer = 0;
+    state.gullTimer = 0;
+    state.callTimer = 0;
     state.fishSurge = false;
-    state.surgeTimer = 1.0 + Math.random() * 0.9;
-    state.fishStartDist = Math.max(38, Math.hypot(state.bobber.u, state.bobber.v));
+    state.surgeTimer = 0.8 + Math.random() * 0.9;
+    state.fishStartDist = Math.max(44, Math.hypot(state.bobber.u, state.bobber.v));
     state.fishDist = state.fishStartDist;
     state.reeling = false;
-    state.activeQte = null;
-    state.qteCooldown = 1.6 + Math.random() * 1.0;
-    state.eventTriggeredThisFight = false;
+    state.fightElapsed = 0;
+    state.highTensionCount = 0;
+    state.wasHighTension = false;
+    state.combatEvent = null;
+    state.hazardCooldown = item.fight >= 0.75 ? 3.2 : 4.4;
+    state.bonusCheckCooldown = 8.5;
+    state.bonusOfferedThisFight = false;
     state.rodLeanX = 0;
 
     el.biteAlert.classList.add('hidden');
-    el.qteBox.classList.add('hidden');
+    el.combatEventBox.classList.add('hidden');
     el.toast.classList.add('hidden');
     el.fightHud.classList.remove('hidden');
     renderer.addRipple(state.bobber.u, state.bobber.v, 22, 1.3);
     renderer.addSplash(state.bobber.u, state.bobber.v, 16, renderer.flooded ? 'water' : 'dry');
     window.fishingAudio.playSplash(!renderer.flooded);
-    updateUltButton();
     updateActionButton();
   }
 
-  // === ГЕНЕРАЦИЯ QTE И ВНЕЗАПНЫХ РАБОЧИХ СОБЫТИЙ В БОЮ ===
-  function spawnCombatQte() {
-    const item = state.currentCatch;
-    if (!item || state.fishStamina < 12) return;
+  // === ПОМЕХИ И РЕДКИЕ БОНУСЫ В БОЮ ===
+  function showCombatEventBox(ev) {
+    state.combatEvent = ev;
+    el.combatEventBox.classList.remove('hidden', 'hazard-type', 'bonus-type');
+    el.combatEventBox.classList.add(ev.kind === 'bonus' ? 'bonus-type' : 'hazard-type');
+    el.combatEventTitle.textContent = ev.title;
+    el.combatEventSub.textContent = ev.sub;
+    el.combatEventTimer.style.width = '100%';
+    if (ev.btnText) {
+      el.btnCombatEvent.textContent = ev.btnText;
+      el.btnCombatEvent.classList.remove('hidden');
+    } else {
+      el.btnCombatEvent.classList.add('hidden');
+    }
+  }
 
-    // 42% шанс на весёлое внезапное событие от коллектива (1 раз за бой, если рыба не мелкий зацеп)
-    if (!state.eventTriggeredThisFight && item.rarity !== 'snag' && Math.random() < 0.45) {
-      state.eventTriggeredThisFight = true;
-      const ev = window.FIGHT_EVENTS[Math.floor(Math.random() * window.FIGHT_EVENTS.length)];
-      state.activeQte = {
-        type: 'event',
-        title: `${ev.icon} ${ev.title}`,
-        sub: ev.sub,
-        btnText: `${ev.btnText} [E]`,
-        key: 'KeyE',
-        maxTime: 3.4,
-        remTime: 3.4,
-        eventObj: ev
-      };
-      el.qteBox.classList.add('event-type');
+  function clearCombatEvent() {
+    state.combatEvent = null;
+    el.combatEventBox.classList.add('hidden');
+  }
+
+  function spawnFightHazard() {
+    const item = state.currentCatch;
+    if (!item || item.fight < 0.45 || state.fishStamina < 20) return;
+
+    const pool = window.FIGHT_HAZARDS;
+    const h = pool[Math.floor(Math.random() * pool.length)];
+
+    if (h.btnText) {
+      // Увод влево / вправо — нужно успеть наклонить удочку!
+      showCombatEventBox({
+        kind: 'hazard_steer',
+        id: h.id,
+        title: h.title,
+        sub: h.sub,
+        btnText: h.btnText,
+        key: h.key,
+        altKey: h.altKey,
+        maxTime: 2.5,
+        remTime: 2.5
+      });
+      state.fishSurge = true;
+      state.surgeTimer = 2.4;
       window.fishingAudio.playEventAlert();
     } else {
-      // Классический рыбацкий QTE: Выкачивание удилищем или Контр-увод влево/вправо!
-      const roll = Math.random();
-      el.qteBox.classList.remove('event-type');
-      if (roll < 0.46) {
-        state.activeQte = {
-          type: 'pump',
-          title: '⚡ МОМЕНТ ДЛЯ ВЫКАЧИВАНИЯ!',
-          sub: 'Рвани удочку вверх — собьёшь -26% сил и подтянешь рыбу!',
-          btnText: '⚡ ВЫКАЧАТЬ! [E]',
-          key: 'KeyE',
-          maxTime: 2.5,
-          remTime: 2.5
-        };
-      } else if (roll < 0.73) {
-        state.activeQte = {
-          type: 'left',
-          title: '➡️ РЫБА УВОДИТ ВПРАВО К СТАДИОНУ!',
-          sub: 'Наклони удочку ВЛЕВО, чтобы погасить рывок!',
-          btnText: '⬅️ КОНТР-УВОД ВЛЕВО [A]',
-          key: 'KeyA',
-          altKey: 'ArrowLeft',
-          maxTime: 2.6,
-          remTime: 2.6
-        };
-      } else {
-        state.activeQte = {
-          type: 'right',
-          title: '⬅️ РЫБА УВОДИТ ВЛЕВО В КАМЫШИ!',
-          sub: 'Наклони удочку ВПРАВО, чтобы не дать ей зацепиться!',
-          btnText: '➡️ КОНТР-УВОД ВПРАВО [D]',
-          key: 'KeyD',
-          altKey: 'ArrowRight',
-          maxTime: 2.6,
-          remTime: 2.6
-        };
+      // Пассивная помеха — никаких бесплатных кнопок, просто усложняет вываживание!
+      const dur = h.id === 'wind' ? 1.8 : h.id === 'gull' ? 3.0 : h.id === 'call' ? 2.4 : 2.0;
+      showCombatEventBox({
+        kind: 'hazard_passive',
+        id: h.id,
+        title: h.title,
+        sub: h.sub,
+        btnText: null,
+        maxTime: dur,
+        remTime: dur
+      });
+      if (h.id === 'wind') {
+        state.tension = Math.min(0.95, state.tension + 0.19);
+        renderer.triggerShake(0.45);
+      } else if (h.id === 'gull') {
+        state.gullTimer = 3.0;
+      } else if (h.id === 'call') {
+        state.callTimer = 2.4;
+      } else if (h.id === 'bell') {
+        state.fishSurge = true;
+        state.surgeTimer = 1.6;
+        renderer.addSplash(state.bobber.u, state.bobber.v, 14, renderer.flooded ? 'water' : 'dry');
       }
       window.fishingAudio.playNibble();
     }
-
-    el.qteTitle.textContent = state.activeQte.title;
-    el.qteSub.textContent = state.activeQte.sub;
-    el.btnQte.textContent = state.activeQte.btnText;
-    el.qteTimerFill.style.width = '100%';
-    el.qteBox.classList.remove('hidden');
   }
 
-  function triggerQteSuccess() {
-    if (state.phase !== 'fighting' || !state.activeQte) return;
-    const q = state.activeQte;
-    const rod = getEquippedRod();
-    state.activeQte = null;
-    state.qteCooldown = 2.4 + Math.random() * 1.4;
-    el.qteBox.classList.add('hidden');
+  // Редкий бонус — ТОЛЬКО на сложной рыбе (fight >= 0.66), ТОЛЬКО когда реально тяжело вытянуть, максимум 1 раз за бой!
+  function maybeSpawnRareBonus() {
+    const item = state.currentCatch;
+    if (!item || state.bonusOfferedThisFight || item.fight < 0.66) return false;
+    const distRatio = state.fishDist / state.fishStartDist;
+    const isStruggling =
+      state.fightElapsed >= 8.5 &&
+      (distRatio > 0.45 || state.highTensionCount >= 2 || state.fishStamina > 42);
+    if (!isStruggling) return false;
+    if (Math.random() > 0.50) return false; // действительно редкий шанс выручалки
+
+    const candidates = window.FIGHT_BONUSES.filter((b) => !b.legendOnly || item.rarity === 'legend');
+    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+    state.bonusOfferedThisFight = true;
+
+    showCombatEventBox({
+      kind: 'bonus',
+      id: picked.id,
+      title: picked.title,
+      sub: picked.sub,
+      btnText: picked.btnText,
+      key: 'KeyE',
+      maxTime: 3.4,
+      remTime: 3.4,
+      toast: picked.toast
+    });
     window.fishingAudio.playQteSuccess();
-    state.jerkAnim = 0.9;
-    renderer.triggerShake(0.45);
+    return true;
+  }
 
-    if (q.type === 'pump') {
-      state.fishStamina = Math.max(0, state.fishStamina - 26 * rod.staminaDrain);
-      state.fishDist = Math.max(2, state.fishDist - state.fishStartDist * 0.14 * rod.reelPower);
-      state.tension = Math.max(0.15, state.tension - 0.12);
-      state.ultCharge = Math.min(100, state.ultCharge + 14 * (rod.ultChargeMult || 1));
-      renderer.addSplash(state.bobber.u, state.bobber.v, 14, 'sparks');
-    } else if (q.type === 'left' || q.type === 'right') {
-      state.rodLeanX = q.type === 'left' ? -1.4 : 1.4;
-      state.fishStamina = Math.max(0, state.fishStamina - 22 * rod.staminaDrain);
+  function activateCombatEventButton() {
+    const ev = state.combatEvent;
+    if (state.phase !== 'fighting' || !ev || !ev.btnText) return;
+    clearCombatEvent();
+
+    if (ev.kind === 'hazard_steer') {
+      state.rodLeanX = ev.id === 'left' ? -1.45 : 1.45;
       state.fishSurge = false;
-      state.tension = Math.max(0.15, state.tension - 0.22);
-      state.fishDist = Math.max(2, state.fishDist - 10);
-      state.ultCharge = Math.min(100, state.ultCharge + 14 * (rod.ultChargeMult || 1));
-    } else if (q.type === 'event' && q.eventObj) {
-      const ev = q.eventObj;
-      state.ultCharge = Math.min(100, state.ultCharge + 18 * (rod.ultChargeMult || 1));
-      if (ev.effect === 'stamina_burst') {
-        state.fishStamina = Math.max(0, state.fishStamina - 26);
-      } else if (ev.effect === 'pull_burst') {
-        state.fishDist = Math.max(2, state.fishDist - 14);
-      } else if (ev.effect === 'bonus_bait') {
-        save.baits.ozon_roman = (save.baits.ozon_roman || 0) + 1;
-        state.fishStunTimer = Math.max(state.fishStunTimer, 1.8);
-        persistSave();
-        renderBaitBar();
-      } else if (ev.effect === 'cool_tension') {
-        state.tension = Math.max(0.08, state.tension - 0.45);
-      } else if (ev.effect === 'deal_boost') {
-        state.dealMult = 1.3;
+      state.tension = Math.max(0.14, state.tension - 0.16);
+      state.fishStamina = Math.max(0, state.fishStamina - 15 * getEquippedRod().staminaDrain);
+      state.jerkAnim = 0.75;
+      renderer.triggerShake(0.35);
+      window.fishingAudio.playQteSuccess();
+    } else if (ev.kind === 'bonus') {
+      state.jerkAnim = 0.9;
+      renderer.triggerShake(0.5);
+      if (ev.id === 'veteran') {
+        state.fishStamina = Math.max(0, state.fishStamina - 28);
+        state.tension = Math.max(0.12, state.tension - 0.2);
+      } else if (ev.id === 'espresso') {
+        state.espressoTimer = 5.5;
+      } else if (ev.id === 'net') {
+        state.fishStunTimer = 2.6;
+        state.fishSurge = false;
+        state.tension = Math.max(0.12, state.tension - 0.22);
+      } else if (ev.id === 'vchera') {
+        state.fishStunTimer = 2.5;
+        state.fishSurge = false;
+        state.fishStamina = Math.max(0, state.fishStamina - 32);
+        state.fishDist = Math.max(3, state.fishDist - state.fishStartDist * 0.15);
+        state.tension = Math.max(0.12, state.tension - 0.25);
+        window.fishingAudio.playUltimatum();
       }
-      showToast(ev.successToast, 2400);
+      if (ev.id !== 'vchera') window.fishingAudio.playQteSuccess();
+      if (ev.toast) showToast(ev.toast, 2400);
     }
-    updateUltButton();
-  }
-
-  // === УЛЬТИМАТУМ ШЕФА: «НАДО БЫЛО ВЧЕРА!» ===
-  function updateUltButton() {
-    const pct = Math.floor(state.ultCharge);
-    el.ultPct.textContent = pct >= 100 ? 'ГОТОВ! [Q]' : `${pct}%`;
-    el.btnUltimatum.classList.toggle('ready', pct >= 100);
-  }
-
-  function triggerBossUltimatum() {
-    if (state.phase !== 'fighting' || state.ultCharge < 100) return;
-    state.ultCharge = 0;
-    state.fishStunTimer = 2.8;
-    state.fishSurge = false;
-    state.fishStamina = Math.max(0, state.fishStamina - 38);
-    state.tension = Math.max(0.12, state.tension - 0.35);
-    state.fishDist = Math.max(2, state.fishDist - state.fishStartDist * 0.22);
-    state.jerkAnim = 1.0;
-
-    window.fishingAudio.playUltimatum();
-    renderer.triggerShake(1.0);
-    renderer.addSplash(state.bobber.u, state.bobber.v, 22, 'sparks');
-    renderer.addRipple(state.bobber.u, state.bobber.v, 28, 1.5);
-
-    el.ultFlash.classList.remove('hidden');
-    setTimeout(() => el.ultFlash.classList.add('hidden'), 850);
-    updateUltButton();
   }
 
   function finishCatch() {
     state.phase = 'caught';
     state.reeling = false;
-    state.activeQte = null;
+    clearCombatEvent();
     el.fightHud.classList.add('hidden');
     el.snagHud.classList.add('hidden');
-    el.qteBox.classList.add('hidden');
 
     const item = state.currentCatch;
     const kg = state.currentKg;
-    const deal = +(state.currentDeal * (state.dealMult || 1.0)).toFixed(1);
-    state.currentDeal = deal;
-    const name = displayName(item);
+    const deal = state.currentDeal;
 
     state.buffLucky = false;
     state.buffStrongLine = false;
     state.buffTiredFish = false;
-    state.ultCharge = Math.min(100, state.ultCharge + 28 * (getEquippedRod().ultChargeMult || 1));
     window.fishingAudio.playCatch(item.rarity);
 
     const prevRec = save.collection[item.id];
@@ -794,29 +777,21 @@
     el.catchRarity.style.border = `1px solid ${rar.color}`;
     el.catchRecord.classList.toggle('hidden', !isRecord);
 
-    el.catchArt.innerHTML = window.renderCatchArtSVG(item, 196);
-    el.catchName.textContent = name;
+    el.catchArt.innerHTML = window.renderCatchArtSVG(item, 194);
+    el.catchName.textContent = item.name;
     el.catchMeta.textContent = `${cat.icon} ${cat.label} • ${state.activeZone.name}`;
     el.catchKg.textContent = `${kg.toFixed(1)} кг`;
-    el.catchDeal.textContent = deal > 0 ? `+${deal.toFixed(1)} млн ₽` : '0 ₽ (бесценно!)';
+    el.catchDeal.textContent = deal > 0 ? `+${deal.toFixed(1)} млн ₽` : '0 ₽ (на память)';
     el.catchQuote.textContent = `«${item.quote}»`;
 
-    const bonusParts = [];
-    if (state.dealMult > 1.05) bonusParts.push('🧮 Премия Нины: +30% к сумме контракта!');
-    if (item.buff) bonusParts.push(item.buff.text);
-    if (item.rewardBait && (!item.buff || item.buff.type !== 'ult_ready')) {
-      const rb = window.BAITS.find((b) => b.id === item.rewardBait.id);
-      if (rb) bonusParts.push(`🎁 Бонус: +${item.rewardBait.amount} «${rb.name}»`);
-    }
-    if (bonusParts.length) {
-      el.catchBonus.textContent = bonusParts.join(' • ');
+    if (item.buff) {
+      el.catchBonus.textContent = item.buff.text;
       el.catchBonus.classList.remove('hidden');
     } else {
       el.catchBonus.classList.add('hidden');
     }
 
     el.catchModal.classList.remove('hidden');
-    updateBuffBanner();
     updateActionButton();
   }
 
@@ -824,7 +799,6 @@
     const item = state.currentCatch;
     const kg = state.currentKg;
     const deal = state.currentDeal;
-    const name = displayName(item);
 
     if (item) {
       const entry = save.collection[item.id] || { count: 0, maxKg: 0, maxDeal: 0 };
@@ -838,24 +812,20 @@
         save.totalKg = +(save.totalKg + kg).toFixed(2);
         save.totalMln = +(save.totalMln + deal).toFixed(2);
         save.budgetMln = +(save.budgetMln + deal).toFixed(2);
-        if (!save.bestKg || kg > save.bestKg.kg) save.bestKg = { name, kg };
-        if (deal > 0 && (!save.bestDeal || deal > save.bestDeal.mln)) save.bestDeal = { name, mln: deal };
+        if (!save.bestKg || kg > save.bestKg.kg) save.bestKg = { name: item.name, kg };
+        if (deal > 0 && (!save.bestDeal || deal > save.bestDeal.mln)) save.bestDeal = { name: item.name, mln: deal };
       } else {
-        const pool = ['coffee_pavel', 'ozon_roman', 'insider_777'];
+        const pool = ['coffee', 'ozon', 'insider'];
         const chosen = pool[Math.floor(Math.random() * pool.length)];
         save.baits[chosen] = (save.baits[chosen] || 0) + 1;
         const bObj = window.BAITS.find((b) => b.id === chosen);
-        showToast(`🌊 Отпущен с миром! +1 «${bObj.name}»`, 2400);
+        showToast(`🌊 Отпущен обратно в бухту! +1 «${bObj.name}»`, 2300);
       }
 
-      if (item.rewardBait) {
-        save.baits[item.rewardBait.id] = (save.baits[item.rewardBait.id] || 0) + item.rewardBait.amount;
-      }
       if (item.buff) {
         if (item.buff.type === 'lucky_cast') state.buffLucky = true;
         if (item.buff.type === 'strong_line') state.buffStrongLine = true;
         if (item.buff.type === 'tired_fish') state.buffTiredFish = true;
-        if (item.buff.type === 'ult_ready') state.ultCharge = 100;
       }
       persistSave();
     }
@@ -870,21 +840,21 @@
 
   function failFight(reason) {
     window.fishingAudio.playSnap();
+    clearCombatEvent();
     el.fightHud.classList.add('hidden');
     el.snagHud.classList.add('hidden');
     el.biteAlert.classList.add('hidden');
-    el.qteBox.classList.add('hidden');
     state.phase = 'idle';
     state.reeling = false;
-    state.activeQte = null;
     state.bobber = null;
     state.snagObstacle = null;
     state.currentCatch = null;
-    showToast(reason, 3000);
+    showToast(reason, 2900);
+    updateBuffBanner();
     updateActionButton();
   }
 
-  // === ГЛАВНЫЙ ТИК СИМУЛЯЦИИ ===
+  // === Главный тик симуляции ===
   function updateGame(dt, timeSec) {
     if (state.castAnim > 0) state.castAnim = Math.max(0, state.castAnim - dt * 2.4);
     if (state.jerkAnim > 0) state.jerkAnim = Math.max(0, state.jerkAnim - dt * 4.2);
@@ -916,7 +886,7 @@
               b.vu = -(du / spd) * 16 + (Math.random() - 0.5) * 10;
               b.vv = -(dv / spd) * 18 - 6;
               b.vy = 6 + Math.random() * 5;
-              showToast(`💥 БОНК! Отскочило от «${ob.name}» прямо в бухту!`, 2400);
+              showToast(`💥 Отскочило от «${ob.name}» вниз в бухту!`, 2200);
               return;
             } else {
               enterSnag(ob, b.u, b.v, b.y);
@@ -969,7 +939,7 @@
       state.waitTimer -= dt;
       if (state.waitTimer <= 0) {
         state.phase = 'biting';
-        state.biteWindow = 2.6;
+        state.biteWindow = 2.4;
         el.biteAlert.classList.remove('hidden');
         renderer.addRipple(b.u, b.v, 19, 1.25);
         window.fishingAudio.playBiteBell();
@@ -983,56 +953,71 @@
       if (Math.random() < dt * 5) renderer.addRipple(b.u, b.v, 14, 0.9);
       state.biteWindow -= dt;
       if (state.biteWindow <= 0) {
-        failFight('😅 Прозевал поклёвку! Видимо, заказчик ушёл думать до понедельника...');
+        failFight('😅 Сход! Прозевал поклёвку.');
       }
     } else if (state.phase === 'fighting') {
       const item = state.currentCatch;
       const rod = getEquippedRod();
       const line = getEquippedLine();
       const b = state.bobber;
-      const strength = item.fight || 0.5;
-      const lineResist = (state.buffStrongLine ? 0.72 : 1.0) / line.strength;
-      const tiredFactor = state.fishStamina < 25 ? 0.28 : 0.4 + (state.fishStamina / 100) * 0.6;
-      const isStunned = state.fishStunTimer > 0;
+      const s = item.fight || 0.5;
+      state.fightElapsed += dt;
 
       if (state.fishStunTimer > 0) state.fishStunTimer = Math.max(0, state.fishStunTimer - dt);
+      if (state.espressoTimer > 0) state.espressoTimer = Math.max(0, state.espressoTimer - dt);
+      if (state.gullTimer > 0) state.gullTimer = Math.max(0, state.gullTimer - dt);
+      if (state.callTimer > 0) state.callTimer = Math.max(0, state.callTimer - dt);
 
-      // Заряд Ультиматума шефа прямо в бою
-      state.ultCharge = Math.min(100, state.ultCharge + dt * 6.5 * (rod.ultChargeMult || 1));
-      updateUltButton();
+      const isStunned = state.fishStunTimer > 0;
+      const tiredFactor = state.fishStamina < 25 ? 0.30 : 0.45 + (state.fishStamina / 100) * 0.55;
 
-      // Таймер QTE и внезапных событий
-      if (state.activeQte) {
-        state.activeQte.remTime -= dt;
-        const pctLeft = Math.max(0, (state.activeQte.remTime / state.activeQte.maxTime) * 100);
-        el.qteTimerFill.style.width = `${pctLeft}%`;
-        if (state.activeQte.remTime <= 0) {
-          // Пропустил QTE — рыба делает рывок!
-          const missedType = state.activeQte.type;
-          state.activeQte = null;
-          state.qteCooldown = 2.2;
-          el.qteBox.classList.add('hidden');
-          if (missedType === 'left' || missedType === 'right' || missedType === 'event') {
-            state.fishSurge = true;
-            state.surgeTimer = 1.1;
-            state.fishDist = Math.min(state.fishStartDist + 10, state.fishDist + 8);
+      // Считаем сколько раз натяжение подходило к критическому (маркер тяжёлого боя для редкого бонуса)
+      if (state.tension > 0.78 && !state.wasHighTension) {
+        state.highTensionCount += 1;
+        state.wasHighTension = true;
+      } else if (state.tension < 0.55) {
+        state.wasHighTension = false;
+      }
+
+      // Активное событие / помеха / редкий бонус
+      if (state.combatEvent) {
+        state.combatEvent.remTime -= dt;
+        const pctLeft = Math.max(0, (state.combatEvent.remTime / state.combatEvent.maxTime) * 100);
+        el.combatEventTimer.style.width = `${pctLeft}%`;
+        if (state.combatEvent.remTime <= 0) {
+          const expired = state.combatEvent;
+          clearCombatEvent();
+          if (expired.kind === 'hazard_steer') {
+            // Пропустил увод — рыба рванула дальше!
+            state.fishDist = Math.min(state.fishStartDist + 14, state.fishDist + 11);
+            state.tension = Math.min(0.92, state.tension + 0.14);
           }
         }
       } else if (!isStunned && state.fishStamina > 18) {
-        state.qteCooldown -= dt;
-        if (state.qteCooldown <= 0) spawnCombatQte();
+        state.bonusCheckCooldown -= dt;
+        state.hazardCooldown -= dt;
+        if (state.bonusCheckCooldown <= 0) {
+          state.bonusCheckCooldown = 3.2;
+          if (maybeSpawnRareBonus()) {
+            state.hazardCooldown = Math.max(state.hazardCooldown, 4.0);
+          }
+        }
+        if (!state.combatEvent && state.hazardCooldown <= 0) {
+          state.hazardCooldown = 4.6 + Math.random() * 2.8;
+          spawnFightHazard();
+        }
       }
 
-      // Рывки рыбы (прекращаются, когда рыба выдохлась или оглушена!)
-      if (isStunned || state.fishStamina < 20) {
+      // Циклы рывков (сильные у трофеев/легенд, угасают при усталости!)
+      if (isStunned || state.fishStamina < 22) {
         state.fishSurge = false;
       } else {
         state.surgeTimer -= dt;
         if (state.surgeTimer <= 0) {
           state.fishSurge = !state.fishSurge;
           state.surgeTimer = state.fishSurge
-            ? (0.65 + strength * 0.85) * tiredFactor
-            : 1.0 + (1 - strength) * 0.9;
+            ? (0.7 + s * 1.1) * tiredFactor
+            : 0.9 + (1 - s) * 0.9;
           if (state.fishSurge) {
             renderer.addSplash(b.u, b.v, 11, renderer.flooded ? 'water' : 'dry');
             renderer.addRipple(b.u, b.v, 18, 1.15);
@@ -1040,32 +1025,40 @@
         }
       }
 
-      // Утомление рыбы + подмотка дистанции!
-      const staminaDrainMult = rod.staminaDrain * (state.buffTiredFish ? 1.4 : 1.0);
+      // Физика вываживания: сложные рыбы ощутимо сопротивляются, но устают и сдаются!
+      const staminaDrainMult = rod.staminaDrain * (state.buffTiredFish ? 1.35 : 1.0);
+      const gullMult = state.gullTimer > 0 ? 1.45 : 1.0;
+      const callMult = state.callTimer > 0 ? 0.35 : 1.0;
+      const espressoMult = (state.espressoTimer > 0 ? 1.45 : 1.0) * (state.buffStrongLine ? 1.25 : 1.0);
+
       if (state.reeling) {
         state.reelSpin += dt * 18;
-        // Рыба активно теряет силы, пока вы её держите под нагрузкой!
-        state.fishStamina = Math.max(0, state.fishStamina - (13 + (1 - strength) * 9) * staminaDrainMult * dt);
+        // Рыба теряет выносливость, когда держишь нагрузку (легенды держатся заметно дольше мелочи!)
+        const staminaDrain = (11.5 - s * 4.8) * staminaDrainMult;
+        state.fishStamina = Math.max(0, state.fishStamina - staminaDrain * dt);
 
-        const baseGain = state.fishSurge ? (0.48 + strength * 0.52) * tiredFactor : (0.11 + strength * 0.14) * tiredFactor;
-        state.tension = Math.min(1, state.tension + (isStunned ? 0.04 : baseGain) * lineResist * dt);
+        // Рост натяжения: на рывке сильной рыбы с базовой леской быстро летит в красную зону!
+        const baseTensionGain = state.fishSurge
+          ? (0.42 + s * 0.68) * tiredFactor
+          : (0.10 + s * 0.24) * tiredFactor;
+        state.tension = Math.min(1, state.tension + (isStunned ? 0.04 : baseTensionGain * gullMult / line.strength) * dt);
 
-        // Когда рыба устала или оглушена — тянется в 2.4–2.8× быстрее!
-        const exhaustedBoost = isStunned ? 2.8 : state.fishStamina < 25 ? 2.5 : (1.0 + (1 - state.fishStamina / 100) * 0.9);
-        const basePull = state.fishSurge ? 11 * (1.15 - strength * 0.5) : (26 - strength * 8);
-        state.fishDist = Math.max(0, state.fishDist - basePull * exhaustedBoost * rod.reelPower * dt);
+        // Скорость подмотки: пока рыба свежая и сильная — идёт туго; когда выдохлась (<25%) — идёт в 2.2× быстрее!
+        const exhaustedBoost = isStunned ? 2.4 : state.fishStamina < 25 ? 2.25 : (0.88 + (1 - state.fishStamina / 100) * 0.62);
+        const basePull = state.fishSurge ? Math.max(1.2, 7.2 - s * 6.0) : (25.0 - s * 14.5);
+        state.fishDist = Math.max(0, state.fishDist - basePull * exhaustedBoost * rod.reelPower * espressoMult * callMult * dt);
         window.fishingAudio.playReelTick(state.tension);
       } else {
-        // Даже когда стравливаете на рывке, рыба тратит силы на сам рывок!
+        // Во время стравливания на рывке рыба тоже устаёт, но отплывает обратно
         if (state.fishSurge) {
-          state.fishStamina = Math.max(0, state.fishStamina - 9 * staminaDrainMult * dt);
-          state.fishDist = Math.min(state.fishStartDist + 14, state.fishDist + (8 + strength * 12) * tiredFactor * dt);
+          state.fishStamina = Math.max(0, state.fishStamina - (5.5 - s * 1.5) * staminaDrainMult * dt);
+          state.fishDist = Math.min(state.fishStartDist + 16, state.fishDist + (6 + s * 14) * tiredFactor * dt);
         }
-        state.tension = Math.max(0.04, state.tension - (state.fishSurge ? 0.30 : 0.56) * dt);
+        state.tension = Math.max(0.05, state.tension - (state.fishSurge ? 0.26 : 0.52) * dt);
       }
 
       const ratio = Math.max(0, Math.min(1, state.fishDist / state.fishStartDist));
-      const swayU = Math.sin(timeSec * (state.fishSurge ? 8 : 3.2)) * (5 + strength * 14) * tiredFactor * ratio;
+      const swayU = Math.sin(timeSec * (state.fishSurge ? 8.2 : 3.2)) * (5 + s * 15) * tiredFactor * ratio;
       b.u = -4 + (b.targetU + 4) * ratio + swayU;
       b.v = 12 + (b.targetV - 12) * ratio;
       b.y = surfY + 0.1;
@@ -1073,21 +1066,20 @@
         renderer.addRipple(b.u, b.v, 14, state.fishSurge ? 1.1 : 0.65);
       }
 
-      if (state.tension >= 0.95) {
+      if (state.tension >= 0.94) {
         state.overheatTimer += dt;
-        if (state.overheatTimer > 0.78) {
-          failFight('💥 ОБРЫВ ЛЕСКИ! Прокачай «Анти-БПЛА сетку» в 🧰 Снастях или отпускай кнопку в красной зоне!');
+        if (state.overheatTimer > 0.65) {
+          failFight('💥 Обрыв лески! Слишком резко тянул — стравливай на рывках или обнови леску в 🧰 Снастях.');
           return;
         }
       } else {
-        state.overheatTimer = Math.max(0, state.overheatTimer - dt * 1.5);
+        state.overheatTimer = Math.max(0, state.overheatTimer - dt * 1.3);
       }
 
-      // Обновление полосок боя
       const pctS = Math.round(state.fishStamina);
       const pctT = Math.round(state.tension * 100);
       const prog = Math.round((1 - Math.min(1, state.fishDist / state.fishStartDist)) * 100);
-      el.staminaPct.textContent = pctS < 25 ? `${pctS}% (ВЫДОХЛАСЬ!)` : `${pctS}%`;
+      el.staminaPct.textContent = pctS < 25 ? `${pctS}% (выдохлась!)` : `${pctS}%`;
       el.staminaFill.style.width = `${pctS}%`;
       el.tensionPct.textContent = `${pctT}%`;
       el.tensionFill.style.width = `${pctT}%`;
@@ -1096,19 +1088,19 @@
       el.fightDist.textContent = `${Math.max(1, Math.round(state.fishDist))} м`;
 
       if (isStunned) {
-        el.fightStatus.textContent = '👑 ОГЛУШЕНА УЛЬТИМАТУМОМ — МОТАЙ НА ПОЛНУЮ!';
+        el.fightStatus.textContent = '✨ Оглушена — мотай на полную!';
         el.fightStatus.style.color = '#fde047';
-      } else if (state.tension > 0.82) {
-        el.fightStatus.textContent = '⚠️ ОПАСНО! ОТПУСТИ КНОПКУ — СТРАВИ ЛЕСКУ!';
+      } else if (state.tension > 0.80) {
+        el.fightStatus.textContent = '⚠️ Красная зона — отпусти кнопку!';
         el.fightStatus.style.color = '#f87171';
       } else if (pctS < 25) {
-        el.fightStatus.textContent = '😵 РЫБА ВЫДОХЛАСЬ! ТЯНИ НА 25-Й ЭТАЖ!';
+        el.fightStatus.textContent = '😮‍💨 Соперник выдохся — подводи к крыше!';
         el.fightStatus.style.color = '#4ade80';
       } else if (state.fishSurge) {
-        el.fightStatus.textContent = '🌊 РЫВОК! Выматывай её и жми QTE!';
+        el.fightStatus.textContent = '🌊 Сильный рывок — береги леску!';
         el.fightStatus.style.color = '#fbbf24';
       } else {
-        el.fightStatus.textContent = '💪 Тяни катушкой — силы рыбы тают!';
+        el.fightStatus.textContent = '🎣 Подматывай — силы рыбы постепенно тают';
         el.fightStatus.style.color = '#38bdf8';
       }
 
@@ -1137,7 +1129,7 @@
     }
   }
 
-  // === ВВОД (MacBook Trackpad/Клавиатура + iPhone Touch) ===
+  // === Ввод (MacBook + iPhone) ===
   function updateHover(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     const x = clientX - rect.left;
@@ -1175,9 +1167,7 @@
 
       if (state.phase === 'idle') {
         el.zoneName.textContent =
-          state.hoverInspect.status === 'clear'
-            ? `📍 ${state.hoverZone.name}`
-            : state.hoverInspect.label;
+          state.hoverInspect.status === 'clear' ? `📍 ${state.hoverZone.name}` : state.hoverInspect.label;
       }
     } else {
       state.hoverWorld = null;
@@ -1206,7 +1196,7 @@
       if (state.hoverWorld) startCast(state.hoverWorld.u, state.hoverWorld.v);
       else startCast(17 + (Math.random() - 0.5) * 14, 74 + (Math.random() - 0.5) * 14);
     } else if (state.phase === 'waiting') {
-      failFight('↩️ Рановато вымотал! Дождись поклёвки поплавка.');
+      failFight('↩️ Рановато вымотал — дождись поклёвки.');
     } else if (state.phase === 'biting') {
       triggerStrike();
     } else if (state.phase === 'snagged') {
@@ -1231,7 +1221,7 @@
       const z = state.hoverZone || state.activeZone || window.FISHING_ZONES[1];
       startCast(z.center[0] + (Math.random() - 0.5) * 14, z.center[1] + (Math.random() - 0.5) * 14);
     } else if (state.phase === 'waiting') {
-      failFight('↩️ Снасть вымотана — выбирай новую точку!');
+      failFight('↩️ Снасть вымотана.');
     } else if (state.phase === 'biting') {
       triggerStrike();
     } else if (state.phase === 'snagged') {
@@ -1242,20 +1232,14 @@
     }
   });
 
-  el.btnQte.addEventListener('pointerdown', (e) => {
+  el.btnCombatEvent.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     e.preventDefault();
-    triggerQteSuccess();
-  });
-
-  el.btnUltimatum.addEventListener('pointerdown', (e) => {
-    e.stopPropagation();
-    e.preventDefault();
-    triggerBossUltimatum();
+    activateCombatEventButton();
   });
 
   el.btnCutLine.addEventListener('click', () => {
-    failFight('✂️ Поводок обрезан — вяжем новую снасть и забрасываем снова!');
+    failFight('✂️ Поводок обрезан — можно забрасывать снова.');
   });
 
   window.addEventListener('keydown', (e) => {
@@ -1275,14 +1259,12 @@
       } else if (state.phase === 'biting') triggerStrike();
       else if (state.phase === 'snagged') { if (!e.repeat) performSnagJerk(); }
       else if (state.phase === 'fighting') { state.reeling = true; updateActionButton(); }
-    } else if (state.phase === 'fighting' && state.activeQte) {
-      if (e.code === state.activeQte.key || (state.activeQte.altKey && e.code === state.activeQte.altKey) || e.code === 'KeyE') {
+    } else if (state.phase === 'fighting' && state.combatEvent && state.combatEvent.btnText) {
+      const ev = state.combatEvent;
+      if (e.code === ev.key || (ev.altKey && e.code === ev.altKey)) {
         e.preventDefault();
-        triggerQteSuccess();
+        activateCombatEventButton();
       }
-    } else if (e.code === 'KeyQ' && state.phase === 'fighting') {
-      e.preventDefault();
-      triggerBossUltimatum();
     } else if (e.key >= '1' && e.key <= '5') {
       const b = window.BAITS[Number(e.key) - 1];
       if (b && (b.infinite || (save.baits[b.id] || 0) > 0)) {
@@ -1297,7 +1279,7 @@
     if (e.code === 'Space' && state.reeling) { state.reeling = false; updateActionButton(); }
   });
 
-  // === Верхние кнопки HUD ===
+  // === Верхние кнопки ===
   el.btnShop.addEventListener('click', () => { renderShop(); el.shopModal.classList.remove('hidden'); });
   el.zonePill.addEventListener('click', () => { renderShop(); el.shopModal.classList.remove('hidden'); });
 
@@ -1338,7 +1320,6 @@
   el.btnStart.addEventListener('click', () => {
     el.welcomeModal.classList.add('hidden');
     window.fishingAudio.ensure();
-    showToast('🎯 Забрось в Бухту 777! Ультиматум «НАДО БЫЛО ВЧЕРА!» уже заряжен!', 3200);
   });
 
   el.btnOpenGiftFromWelcome.addEventListener('click', () => openGiftModal());
@@ -1349,15 +1330,15 @@
   el.btnLog.addEventListener('click', () => {
     const totalSpecies = window.CATCH_CATALOG.length;
     const unlocked = Object.keys(save.collection).length;
-    el.logSubtitle.textContent = `Открыто ${unlocked} из ${totalSpecies} персонажей • Выловлено всего: ${save.totalCaught}`;
+    el.logSubtitle.textContent = `Открыто ${unlocked} из ${totalSpecies} • Поймано всего: ${save.totalCaught}`;
     el.recordsStrip.innerHTML = `
-      <div class="rec-box"><small>Самый тяжёлый трофей</small><strong>${
+      <div class="rec-box"><small>Самый тяжёлый улов</small><strong>${
         save.bestKg ? `${save.bestKg.name} (${save.bestKg.kg.toFixed(1)} кг)` : 'Пока нет'
       }</strong></div>
-      <div class="rec-box"><small>Крупнейший контракт</small><strong>${
+      <div class="rec-box"><small>Крупнейший трофей</small><strong>${
         save.bestDeal ? `${save.bestDeal.name} (${save.bestDeal.mln.toFixed(1)} млн ₽)` : 'Пока нет'
       }</strong></div>
-      <div class="rec-box"><small>Итого выловлено</small><strong>${save.totalKg.toFixed(1)} кг • ${save.totalMln.toFixed(1)} млн ₽</strong></div>
+      <div class="rec-box"><small>Итого в садке</small><strong>${save.totalKg.toFixed(1)} кг • ${save.totalMln.toFixed(1)} млн ₽</strong></div>
     `;
     el.collectionGrid.innerHTML = '';
     for (const item of window.CATCH_CATALOG) {
@@ -1366,8 +1347,8 @@
       div.className = 'col-item' + (rec ? '' : ' locked');
       const rar = window.RARITY_META[item.rarity];
       div.innerHTML = `
-        <div>${window.renderCatchArtSVG(item, 126)}</div>
-        <div class="col-item-name">${rec ? displayName(item) : '???'}</div>
+        <div>${window.renderCatchArtSVG(item, 124)}</div>
+        <div class="col-item-name">${rec ? item.name : '???'}</div>
         <div class="col-item-meta" style="color:${rec ? rar.color : ''}">${
           rec
             ? `Поймано: ${rec.count} • Макс: ${rec.maxKg.toFixed(1)} кг`
@@ -1396,7 +1377,7 @@
     saveConfig(config);
     applyConfigToUI();
     el.giftModal.classList.add('hidden');
-    showToast('✅ Персонализация сохранена!');
+    showToast('✅ Подпись открытки сохранена!');
   });
 
   el.btnCopyLink.addEventListener('click', () => {
@@ -1405,7 +1386,7 @@
     const shareUrl = `${location.origin}${location.pathname}#gift=${b64}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(shareUrl).then(
-        () => showToast('🔗 Ссылка-подарок скопирована! Отправьте Дмитрию!'),
+        () => showToast('🔗 Ссылка скопирована!'),
         () => { location.hash = `gift=${b64}`; showToast('🔗 Ссылка обновлена в адресной строке!'); }
       );
     } else {
@@ -1418,7 +1399,7 @@
     save = defaultSave();
     persistSave();
     updateStatsUI();
-    showToast('🧹 Прогресс, снасти и садок сброшены.');
+    showToast('🧹 Прогресс сброшен.');
   });
 
   document.querySelectorAll('[data-close]').forEach((btn) => {
@@ -1438,7 +1419,7 @@
 
   window.__GAME_DEBUG__ = {
     state, renderer, startCast, triggerStrike, finishCatch, enterSnag, performSnagJerk,
-    spawnCombatQte, triggerQteSuccess, triggerBossUltimatum, renderShop
+    spawnFightHazard, maybeSpawnRareBonus, activateCombatEventButton, renderShop, showCombatEventBox
   };
 
   let lastTs = performance.now();

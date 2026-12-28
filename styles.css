@@ -366,10 +366,32 @@ html, body, #app {
   animation: qteGlow 0.5s ease-in-out infinite alternate;
 }
 
-.qte-box.event-type {
-  background: linear-gradient(135deg, rgba(124, 45, 18, 0.65), rgba(88, 28, 135, 0.6));
-  border-color: #f472b6;
+.qte-box.hazard-type {
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.65), rgba(30, 41, 59, 0.78));
+  border-color: #f87171;
+  animation: none;
 }
+
+.qte-box.bonus-type {
+  background: linear-gradient(135deg, rgba(20, 83, 45, 0.68), rgba(14, 116, 144, 0.65));
+  border-color: #4ade80;
+}
+
+.qte-box.bonus-type .qte-title { color: #bbf7d0; }
+.qte-box.hazard-type .qte-title { color: #fecaca; }
+
+.subtle-link {
+  display: inline-block;
+  margin-top: 10px;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  opacity: 0.8;
+}
+.subtle-link:hover { opacity: 1; color: #fff; }
 
 @keyframes qteGlow {
   from { box-shadow: 0 0 10px rgba(250, 204, 21, 0.35); }
@@ -585,7 +607,7 @@ html, body, #app {
 .shop-item-btn.active-tag { background: rgba(74, 222, 128, 0.2); color: #86efac; cursor: default; }
 .shop-item-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.welcome-card { text-align: center; }
+.welcome-card { text-align: center; width: min(94vw, 470px); padding: 22px 22px 18px; }
 .welcome-eyebrow { display: inline-block; font-size: 11px; font-weight: 800; color: var(--accent-teal); background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.32); padding: 4px 12px; border-radius: 999px; margin-bottom: 8px; }
 .welcome-card h1 { font-size: clamp(21px, 5vw, 26px); font-weight: 900; margin-bottom: 5px; line-height: 1.18; }
 .welcome-for { font-size: 14.5px; color: var(--accent-gold); margin-bottom: 10px; }

@@ -6,28 +6,23 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#102033" />
-  <title>Рыбалка с крыши — Лыжный пер., 2 🎣 Вторая смена</title>
+  <title>Рыбалка с крыши — Лыжный пер., 2 🎣</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="app">
     <canvas id="scene"></canvas>
 
-    <!-- Плавающие 3D-метки рыбных зон на воде -->
+    <!-- Плавающие 3D-метки рыбных зон -->
     <div id="zoneOverlay" class="zone-overlay"></div>
-
-    <!-- Золотая вспышка при ультиматуме «НАДО БЫЛО ВЧЕРА!» -->
-    <div id="ultFlash" class="ult-flash hidden">
-      <div class="ult-banner">👑 НАДО БЫЛО ВЧЕРА!</div>
-    </div>
 
     <!-- Верхняя объёмная панель HUD -->
     <header class="hud-top">
       <div class="hud-brand panel-3d">
         <div class="hud-badge">🎣</div>
         <div class="hud-brand-text">
-          <div class="hud-title" id="hudTitle">Рыбалка с крыши Лыжного, 2</div>
-          <div class="hud-sub" id="hudBossSub">Дмитрий Киндер • «Вторая смена» СПб</div>
+          <div class="hud-title" id="hudTitle">Рыбалка с крыши</div>
+          <div class="hud-sub" id="hudBossSub">Лыжный пер., 2 • «Вторая смена»</div>
         </div>
       </div>
 
@@ -40,24 +35,24 @@
           <span class="stat-label">Вес</span>
           <span class="stat-val" id="statKg">0.0 кг</span>
         </div>
-        <div class="stat-pill accent panel-3d" title="Бюджет «Второй смены» (можно тратить на удочки, сетки и наживки!)">
+        <div class="stat-pill accent panel-3d" title="Бюджет на снасти и наживки">
           <span class="stat-label">Бюджет</span>
-          <span class="stat-val" id="statBudget">10.0 млн ₽</span>
+          <span class="stat-val" id="statBudget">0.0 млн ₽</span>
         </div>
       </div>
 
       <div class="hud-controls">
-        <button class="ctrl-btn btn-3d gear-highlight" id="btnShop" title="Удочки, Анти-БПЛА сетки и наживки">🧰 Снасти</button>
-        <button class="ctrl-btn btn-3d" id="btnCam" title="Сменить 3D-ракурс камеры">🏢 25 эт.</button>
+        <button class="ctrl-btn btn-3d gear-highlight" id="btnShop" title="Удочки, лески и наживки">🧰 Снасти</button>
+        <button class="ctrl-btn btn-3d" id="btnCam" title="Ракурс камеры">🏢 25 эт.</button>
         <button class="ctrl-btn btn-3d" id="btnFlood" title="Затопленный двор / Сухой двор">🌊 Разлив</button>
-        <button class="ctrl-btn btn-3d" id="btnTime" title="Сменить время суток">🌅 Зорька</button>
+        <button class="ctrl-btn btn-3d" id="btnTime" title="Время суток">🌅 Зорька</button>
         <button class="ctrl-btn btn-3d" id="btnLog" title="Садок и Книга рекордов">🎒 Садок</button>
-        <button class="ctrl-btn btn-3d" id="btnGift" title="Настроить имена и ссылку">⚙️</button>
+        <button class="ctrl-btn btn-3d" id="btnGift" title="Открытка и ссылка">⚙️</button>
         <button class="ctrl-btn btn-3d icon-only" id="btnMute" title="Звук вкл/выкл">🔊</button>
       </div>
     </header>
 
-    <!-- Объёмный мини-эхолот / радар двора (на десктопе и MacBook) -->
+    <!-- Мини-эхолот (на десктопе и MacBook) -->
     <aside class="sonar-widget panel-3d" id="sonarWidget">
       <div class="sonar-header">
         <span class="sonar-dot"></span>
@@ -71,31 +66,31 @@
         <span id="sonarDist">🎯 — м</span>
         <span id="sonarDepth">🌊 — м</span>
       </div>
-      <div class="sonar-risk clear" id="sonarRisk">✅ Наведи на бухту или стадион</div>
+      <div class="sonar-risk clear" id="sonarRisk">✅ Наведи на воду бухты</div>
     </aside>
 
-    <!-- Плашка активного баффа коллеги -->
+    <!-- Плашка активного баффа -->
     <div id="buffBanner" class="buff-banner hidden"></div>
 
-    <!-- Всплывающие уведомления (тосты) -->
+    <!-- Тосты -->
     <div id="toast" class="toast hidden"></div>
 
     <!-- Баннер ПОКЛЁВКИ -->
     <div id="biteAlert" class="bite-alert hidden">
       <div class="bite-bell">🔔</div>
       <div class="bite-text">ПОКЛЁВКА! ПОДСЕКАЙ!</div>
-      <div class="bite-sub">Тап по экрану, Пробел или кнопка ниже</div>
+      <div class="bite-sub">Клик / тап или Пробел</div>
     </div>
 
-    <!-- Панель ЗАЦЕПА («подёргать удочку, чтобы вытащить»!) -->
+    <!-- Панель ЗАЦЕПА -->
     <div id="snagHud" class="fight-hud snag-hud hidden">
       <div class="fight-row">
-        <span class="fight-status" id="snagTitle">🪝 ЗАЦЕП! Зацепилось за камыши!</span>
-        <button class="snag-cut-btn" id="btnCutLine" title="Обрезать снасть">✂️ Оборвать</button>
+        <span class="fight-status" id="snagTitle">🪝 Зацеп!</span>
+        <button class="snag-cut-btn" id="btnCutLine">✂️ Оборвать</button>
       </div>
       <div class="meter-group">
         <div class="meter-label">
-          <span>Освобождение снасти (дёргай удочку!)</span>
+          <span>Освобождение снасти</span>
           <span id="snagProgPct">0%</span>
         </div>
         <div class="meter-track progress-track">
@@ -104,7 +99,7 @@
       </div>
       <div class="meter-group">
         <div class="meter-label">
-          <span>Натяжение лески (не порви в красной зоне!)</span>
+          <span>Натяжение лески</span>
           <span id="snagTensionPct">25%</span>
         </div>
         <div class="meter-track tension-track">
@@ -112,20 +107,20 @@
           <div class="danger-zone"></div>
         </div>
       </div>
-      <div class="fight-hint">Быстро <b>тапай / жми Пробел / дёргай мышкой влево-вправо</b> — подёргивай удочку рывками!</div>
+      <div class="fight-hint">Подёргай удочку рывками (быстрые клики / Пробел / мышка влево-вправо)</div>
     </div>
 
-    <!-- Панель ДИНАМИЧЕСКОГО БОЯ (Усталость рыбы + Натяжение + Вываживание + QTE + События + Ультиматум!) -->
+    <!-- Чистая панель ВЫВАЖИВАНИЯ (постоянных кнопок нет — только редкий бонус или помеха!) -->
     <div id="fightHud" class="fight-hud interactive-hud hidden">
       <div class="fight-row">
-        <span class="fight-status" id="fightStatus">🔥 Есть контакт! Выматывай рыбу!</span>
-        <span class="fight-dist" id="fightDist">85 м до крыши</span>
+        <span class="fight-status" id="fightStatus">🎣 Есть контакт!</span>
+        <span class="fight-dist" id="fightDist">85 м</span>
       </div>
 
       <div class="meters-compact">
         <div class="meter-group">
           <div class="meter-label">
-            <span id="staminaLabel">⚡ Силы рыбы (устаёт при борьбе!)</span>
+            <span>Силы рыбы</span>
             <span id="staminaPct">100%</span>
           </div>
           <div class="meter-track">
@@ -136,7 +131,7 @@
         <div class="meter-group">
           <div class="meter-label">
             <span>Натяжение лески</span>
-            <span id="tensionPct">35%</span>
+            <span id="tensionPct">30%</span>
           </div>
           <div class="meter-track tension-track">
             <div class="meter-fill" id="tensionFill"></div>
@@ -155,31 +150,25 @@
         </div>
       </div>
 
-      <!-- Внезапный интерактивный QTE / Рабочее событие! -->
-      <div id="qteBox" class="qte-box hidden">
+      <!-- Помеха или редкий бонус (скрыто большую часть боя!) -->
+      <div id="combatEventBox" class="qte-box hidden">
         <div class="qte-info">
-          <div class="qte-title" id="qteTitle">⚡ МОМЕНТ ДЛЯ ВЫКАЧИВАНИЯ!</div>
-          <div class="qte-sub" id="qteSub">Нажми вовремя — собьёшь силы рыбы!</div>
+          <div class="qte-title" id="combatEventTitle"></div>
+          <div class="qte-sub" id="combatEventSub"></div>
         </div>
-        <button class="qte-btn btn-3d" id="btnQte">⚡ ВЫКАЧАТЬ! [E]</button>
-        <div class="qte-timer-track"><div class="qte-timer-fill" id="qteTimerFill"></div></div>
+        <button class="qte-btn btn-3d hidden" id="btnCombatEvent"></button>
+        <div class="qte-timer-track"><div class="qte-timer-fill" id="combatEventTimer"></div></div>
       </div>
 
-      <!-- Нижняя строка боя: Ультиматум шефа + подсказка -->
-      <div class="fight-footer-row">
-        <button class="ult-btn btn-3d" id="btnUltimatum" title="Ультиматум Дмитрия (клавиша Q)">
-          👑 «НАДО БЫЛО ВЧЕРА!» <span id="ultPct">100%</span>
-        </button>
-        <span class="fight-mini-hint">Тяни: <b>зажми экран / Пробел</b> • Отпусти в красной зоне</span>
-      </div>
+      <div class="fight-hint">Удерживай <b>экран / Пробел</b> — тянуть. Отпусти в красной зоне — стравить леску.</div>
     </div>
 
-    <!-- Нижняя объёмная панель снастей и заброса -->
+    <!-- Нижняя панель снастей и заброса -->
     <footer class="hud-bottom">
-      <div class="zone-pill panel-3d" id="zonePill">
+      <div class="zone-pill panel-3d" id="zonePill" title="Нажми, чтобы открыть магазин снастей">
         <span class="zone-dot"></span>
         <div class="zone-pill-body">
-          <div class="zone-name" id="zoneName">Наведи на бухту ИТШ № 777</div>
+          <div class="zone-name" id="zoneName">Наведи на воду двора</div>
           <div class="zone-hint" id="gearSummary">🪵 Указка • 🧵 Скрепка</div>
         </div>
       </div>
@@ -189,45 +178,45 @@
       <button class="action-btn btn-3d" id="btnAction">🎣 Забросить</button>
     </footer>
 
-    <!-- Стартовая открытка-приветствие для Дмитрия Киндера -->
+    <!-- Лаконичное стартовое меню: подарок + короткие правила -->
     <div id="welcomeModal" class="modal-backdrop">
       <div class="modal-card welcome-card panel-3d">
-        <div class="welcome-eyebrow">📍 СПб • Лыжный пер., д. 2 • 25 этаж • «Вторая смена»</div>
-        <h1 id="welcomeTitle">Рыбалка с крыши Лыжного, 2</h1>
-        <p class="welcome-for">Персональный подарок для <strong id="welcomeBoss">Дмитрия Киндера</strong></p>
+        <div class="welcome-eyebrow">📍 Санкт-Петербург • Лыжный пер., д. 2</div>
+        <h1 id="welcomeTitle">Рыбалка с крыши</h1>
+        <p class="welcome-for">Подарок для <strong id="welcomeBoss">Дмитрия Киндера</strong> от «Второй смены»</p>
         <p class="welcome-desc" id="welcomeDesc"></p>
 
         <div class="welcome-tips">
-          <div class="tip-item"><span>🎯</span><b>1. Заброс в 3D:</b> целься в воду у ИТШ № 777 и стадиона. Попадёшь в школу, дерево или камыши — отскок или <b>зацеп</b> (нужно подёргать удочку)!</div>
-          <div class="tip-item"><span>⚡</span><b>2. Динамичный бой:</b> выматывай рыбу, лови <b>QTE-моменты</b> (выкачивание, контр-увод, внезапные споры Павла с Романом и пролёт БПЛА) и жми <b>👑 «НАДО БЫЛО ВЧЕРА!»</b></div>
-          <div class="tip-item"><span>🧰</span><b>3. Снасти «Второй смены»:</b> за контракты открывай удочки <b>ProLab</b>, <b>Анти-БПЛА сетку</b> и фирменные наживки!</div>
+          <div class="tip-item"><span>🎯</span><span><b>Заброс:</b> кликни по воде во дворе или на стадионе (осторожно — крыша, деревья и камыши дают зацеп).</span></div>
+          <div class="tip-item"><span>🔔</span><span><b>Вываживание:</b> подсекай по сигналу, выматывай рыбу и стравливай леску в красной зоне.</span></div>
+          <div class="tip-item"><span>🧰</span><span><b>Снасти:</b> за улов открывай новые удочки, лески и наживки — пригодятся на крупных трофеях.</span></div>
         </div>
 
         <div class="welcome-actions">
-          <button class="primary-btn btn-3d" id="btnStart">🎣 Выйти на крышу и забросить!</button>
-          <button class="secondary-btn btn-3d" id="btnOpenGiftFromWelcome">⚙️ Изменить имена</button>
+          <button class="primary-btn btn-3d" id="btnStart">🎣 Выйти на крышу</button>
         </div>
+        <button class="subtle-link" id="btnOpenGiftFromWelcome">Настроить подпись открытки</button>
       </div>
     </div>
 
-    <!-- Магазин и Арсенал Снастей «Второй смены» -->
+    <!-- Магазин снастей -->
     <div id="shopModal" class="modal-backdrop hidden">
       <div class="modal-card shop-card panel-3d">
         <div class="modal-header">
           <div>
-            <h2>🧰 Снасти «Второй смены»</h2>
-            <div class="modal-sub">Бюджет компании: <strong id="shopBudget" style="color:#ffd166">10.0 млн ₽</strong> — прокачай удочку, сетку и наживки!</div>
+            <h2>🧰 Снасти</h2>
+            <div class="modal-sub">Бюджет: <strong id="shopBudget" style="color:#ffd166">0.0 млн ₽</strong></div>
           </div>
           <button class="close-btn" data-close="shopModal">✕</button>
         </div>
 
-        <div class="shop-section-title">🎣 Удилища (утомляют рыбу быстрее и сильнее выдёргивают зацепы)</div>
+        <div class="shop-section-title">🎣 Удилища</div>
         <div class="shop-grid" id="shopRods"></div>
 
-        <div class="shop-section-title">🧵 Лески и Сетки (прочность в красной зоне + защита от зацепов!)</div>
+        <div class="shop-section-title">🧵 Лески и сетки</div>
         <div class="shop-grid" id="shopLines"></div>
 
-        <div class="shop-section-title">🪱 Докупить фирменные наживки</div>
+        <div class="shop-section-title">🪱 Наживки</div>
         <div class="shop-grid compact" id="shopBaits"></div>
       </div>
     </div>
@@ -236,21 +225,21 @@
     <div id="catchModal" class="modal-backdrop hidden">
       <div class="modal-card catch-card panel-3d" id="catchCard">
         <div class="catch-top-badges">
-          <span class="rarity-badge" id="catchRarity">Трофей!</span>
-          <span class="record-badge hidden" id="catchRecord">⭐ НОВЫЙ РЕКОРД!</span>
+          <span class="rarity-badge" id="catchRarity">Трофей</span>
+          <span class="record-badge hidden" id="catchRecord">⭐ Новый рекорд</span>
         </div>
         <div class="catch-art" id="catchArt"></div>
-        <h2 class="catch-name" id="catchName">Вера Владимировна</h2>
-        <div class="catch-meta" id="catchMeta">🏫 Школа • Бухта ИТШ № 777</div>
+        <h2 class="catch-name" id="catchName">Сом-аксакал</h2>
+        <div class="catch-meta" id="catchMeta">🐟 Обитатель бухты</div>
 
         <div class="catch-numbers">
           <div class="num-box">
-            <div class="num-label">Вес трофея</div>
-            <div class="num-val" id="catchKg">18.4 кг</div>
+            <div class="num-label">Вес</div>
+            <div class="num-val" id="catchKg">14.2 кг</div>
           </div>
           <div class="num-box deal">
-            <div class="num-label">В бюджет компании</div>
-            <div class="num-val" id="catchDeal">+22.5 млн ₽</div>
+            <div class="num-label">В бюджет</div>
+            <div class="num-val" id="catchDeal">+6.5 млн ₽</div>
           </div>
         </div>
 
@@ -258,7 +247,7 @@
         <div class="catch-bonus hidden" id="catchBonus"></div>
 
         <div class="catch-actions">
-          <button class="primary-btn btn-3d" id="btnKeep">🎒 В садок (+бюджет)!</button>
+          <button class="primary-btn btn-3d" id="btnKeep">🎒 В садок</button>
           <button class="secondary-btn btn-3d" id="btnRelease">🌊 Отпустить (+1 наживка)</button>
         </div>
       </div>
@@ -269,8 +258,8 @@
       <div class="modal-card log-card panel-3d">
         <div class="modal-header">
           <div>
-            <h2>🎒 Садок и Книга рекордов</h2>
-            <div class="modal-sub" id="logSubtitle">Открыто 0 из 24 экземпляров</div>
+            <h2>🎒 Садок и рекорды</h2>
+            <div class="modal-sub" id="logSubtitle">Открыто 0 из 25 трофеев</div>
           </div>
           <button class="close-btn" data-close="logModal">✕</button>
         </div>
@@ -280,13 +269,13 @@
       </div>
     </div>
 
-    <!-- Настройка подарка -->
+    <!-- Настройка открытки -->
     <div id="giftModal" class="modal-backdrop hidden">
       <div class="modal-card gift-card panel-3d">
         <div class="modal-header">
           <div>
-            <h2>⚙️ Персонализация подарка</h2>
-            <div class="modal-sub">Все имена «Второй смены» уже зашиты! Можно подправить текст или скопировать ссылку</div>
+            <h2>⚙️ Настройка открытки</h2>
+            <div class="modal-sub">Можно поправить текст приветствия и скопировать персональную ссылку</div>
           </div>
           <button class="close-btn" data-close="giftModal">✕</button>
         </div>
@@ -294,26 +283,26 @@
         <form id="giftForm" class="gift-form">
           <div class="form-grid">
             <label>
-              <span>Имя руководителя</span>
+              <span>Кому подарок (в родительном падеже)</span>
               <input type="text" id="cfgBossName" />
             </label>
             <label>
-              <span>Компания</span>
+              <span>Подпись команды</span>
               <input type="text" id="cfgCompany" />
             </label>
           </div>
           <label>
-            <span>Заголовок открытки</span>
+            <span>Заголовок</span>
             <input type="text" id="cfgTitle" />
           </label>
           <label>
-            <span>Текст поздравления</span>
+            <span>Текст приветствия</span>
             <textarea id="cfgText" rows="3"></textarea>
           </label>
 
           <div class="gift-actions">
             <button type="submit" class="primary-btn btn-3d">💾 Сохранить</button>
-            <button type="button" class="secondary-btn btn-3d" id="btnCopyLink">🔗 Скопировать ссылку-подарок</button>
+            <button type="button" class="secondary-btn btn-3d" id="btnCopyLink">🔗 Скопировать ссылку</button>
             <button type="button" class="danger-link" id="btnResetProgress">Сбросить прогресс</button>
           </div>
         </form>
