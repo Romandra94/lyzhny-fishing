@@ -65,22 +65,22 @@ window.FISHING_ZONES = [
 // === Удилища ===
 window.RODS = [
   {
-    id: 'rod_start', name: 'Спиннинг «Из наличия»', short: 'Старт', priceMln: 0, icon: '🪵',
+    id: 'rod_start', name: 'Спиннинг «Из наличия»', short: 'Старт', icon: '🪵',
     color: 0x2a3542, tipColor: 0xff4d4f, staminaDrain: 1.0, reelPower: 1.0, jerkPower: 1.0,
     desc: 'Нашёлся на складе. По накладной числится как удлинитель.'
   },
   {
-    id: 'rod_smena', name: 'Спиннинг «Вторая смена»', short: 'Спиннинг', priceMln: 15, icon: '🎣',
+    id: 'rod_smena', name: 'Спиннинг «Вторая смена»', short: 'Спиннинг', icon: '🎣',
     color: 0x164e63, tipColor: 0x38bdf8, staminaDrain: 1.2, reelPower: 1.15, jerkPower: 1.2,
     desc: 'Фирменный. Рыба устаёт быстрее, катушка резвее.'
   },
   {
-    id: 'rod_prolab', name: 'Карбон «ProLab»', short: 'Карбон', priceMln: 40, icon: '⚙️',
+    id: 'rod_prolab', name: 'Карбон «ProLab»', short: 'Карбон', icon: '⚙️',
     color: 0x7f1d1d, tipColor: 0xfbbf24, staminaDrain: 1.4, reelPower: 1.3, jerkPower: 1.6,
     desc: 'Костя из ProLab дал на испытания. Вернуть с отзывом и парой килограммов судака.'
   },
   {
-    id: 'rod_vchera', name: 'Удилище «Вчера»', short: '«Вчера»', priceMln: 90, icon: '👑',
+    id: 'rod_vchera', name: 'Удилище «Вчера»', short: '«Вчера»', icon: '👑',
     color: 0x422006, tipColor: 0xfde047, staminaDrain: 1.65, reelPower: 1.45, jerkPower: 1.9,
     desc: 'Для тех, кому результат нужен был ещё вчера. Рыба это чувствует.'
   }
@@ -89,22 +89,22 @@ window.RODS = [
 // === Лески и сетки ===
 window.LINES = [
   {
-    id: 'line_start', name: 'Леска «Скрепка»', short: 'Скрепка', priceMln: 0, icon: '🧵',
+    id: 'line_start', name: 'Леска «Скрепка»', short: 'Скрепка', icon: '🧵',
     strength: 1.0, snagDodge: 0.0,
     desc: 'Держится на энтузиазме и честном слове.'
   },
   {
-    id: 'line_budget', name: 'Плетёнка «До копейки»', short: 'Плетёнка', priceMln: 12, icon: '📊',
+    id: 'line_budget', name: 'Плетёнка «До копейки»', short: 'Плетёнка', icon: '📊',
     strength: 1.25, snagDodge: 0.15,
     desc: 'Прочность рассчитана на десять лет вперёд и сходится до копейки.'
   },
   {
-    id: 'line_med', name: 'Шнур «Медтекстиль»', short: 'Медшнур', priceMln: 35, icon: '🩺',
+    id: 'line_med', name: 'Шнур «Медтекстиль»', short: 'Медшнур', icon: '🩺',
     strength: 1.5, snagDodge: 0.35,
     desc: 'Из того же материала, что хорошая спецодежда. Реже цепляется за ветки.'
   },
   {
-    id: 'line_net', name: 'Сетка «Анти-БПЛА»', short: 'Сетка', priceMln: 80, icon: '🕸️',
+    id: 'line_net', name: 'Сетка «Анти-БПЛА»', short: 'Сетка', icon: '🕸️',
     strength: 1.85, snagDodge: 0.55,
     desc: 'Промышленного класса. Если дрон не уйдёт, то и рыба тоже.'
   }
@@ -113,31 +113,31 @@ window.LINES = [
 // === Наживки ===
 window.BAITS = [
   {
-    id: 'kp', name: 'КП', icon: '📄', infinite: true, packPriceMln: 0, packSize: 0,
+    id: 'kp', name: 'КП', icon: '📄', infinite: true,
     desc: 'Коммерческое предложение. Клюют все понемногу.',
     bonus: { fish: 1.2, school: 1.0, tender: 0.9, special: 0.8, trash: 1.0 },
     trophyBoost: 1.0
   },
   {
-    id: 'coffee', name: 'Кофе навынос', short: 'Кофе', icon: '☕', startCount: 6, packPriceMln: 3, packSize: 5,
+    id: 'coffee', name: 'Кофе навынос', short: 'Кофе', icon: '☕', infinite: true,
     desc: 'Аромат разносится по двору. Местная рыба обожает перерывы.',
     bonus: { fish: 2.4, school: 0.7, tender: 0.6, special: 0.8, trash: 0.8 },
     trophyBoost: 1.2
   },
   {
-    id: 'ozon', name: 'Посылка Ozon', short: 'Ozon', icon: '📦', startCount: 5, packPriceMln: 4, packSize: 5,
+    id: 'ozon', name: 'Посылка Ozon', short: 'Ozon', icon: '📦', infinite: true,
     desc: 'Рома выбрал по отзывам. Приманивает спецпроекты.',
     bonus: { special: 2.6, fish: 1.2, tender: 1.1, school: 0.8, trash: 0.9 },
     trophyBoost: 1.35
   },
   {
-    id: 'insider', name: 'Свой чат', short: 'Чат', icon: '💬', startCount: 4, packPriceMln: 6, packSize: 4,
+    id: 'insider', name: 'Свой чат', short: 'Чат', icon: '💬', startCount: 4,
     desc: 'Чат сопровождения. Здесь о крупных контрактах узнают раньше рыбы.',
     bonus: { school: 3.0, tender: 2.4, fish: 0.7, special: 0.9, trash: 0.3 },
     trophyBoost: 1.6
   },
   {
-    id: 'vchera', name: '«Надо вчера»', short: 'Вчера', icon: '🔥', startCount: 2, packPriceMln: 12, packSize: 2,
+    id: 'vchera', name: '«Надо вчера»', short: 'Вчера', icon: '🔥', startCount: 2,
     desc: 'Самая мотивирующая наживка в компании. Крупная рыба не может отказать.',
     bonus: { tender: 3.2, school: 2.6, special: 2.4, fish: 1.0, trash: 0.1 },
     trophyBoost: 2.4
@@ -146,10 +146,10 @@ window.BAITS = [
 
 // === Помехи во время вываживания (мешают, кнопок «упростить» нет) ===
 window.FIGHT_HAZARDS = [
-  { id: 'wind', title: '🌬️ Сквозняк из отдела продаж', sub: 'Леску резко натянуло — ослабь хватку.' },
-  { id: 'gull', title: '🐦 Чайка тащит Пашин круассан', sub: 'Пару секунд натяжение растёт быстрее.' },
-  { id: 'call', title: '📞 Рома звонит. «Смотри, что на Ozon!»', sub: 'Отвлёкся на звонок — катушка простаивает.' },
-  { id: 'bell', title: '🔔 Дима записывает голосовое…', sub: 'Рыба услышала «есть задачка» и рванула!' },
+  { id: 'wind', title: '🌬️ Сквозняк из отдела продаж', sub: 'Прикрой окно, пока леску не натянуло.', btnText: 'Закрыть [E]' },
+  { id: 'gull', title: '🐦 Чайка тащит Пашин круассан', sub: 'Спаси завтрак, пока чайка не села на леску.', btnText: 'Отогнать [E]' },
+  { id: 'call', title: '📞 Рома звонит. «Смотри, что на Ozon!»', sub: 'Если ответить, подмотка замедлится.', btnText: 'Перезвоню [E]' },
+  { id: 'bell', title: '🔔 Дима записывает голосовое…', sub: 'Рыба услышит «есть задачка» и рванёт!', btnText: 'Без звука [E]' },
   { id: 'left', title: '➡️ Рыба уходит к стадиону', sub: 'Наклони удочку влево, иначе уйдёт!', btnText: '⬅️ Влево [A]', key: 'KeyA', altKey: 'ArrowLeft' },
   { id: 'right', title: '⬅️ Рыба уходит в камыши', sub: 'Наклони удочку вправо!', btnText: '➡️ Вправо [D]', key: 'KeyD', altKey: 'ArrowRight' }
 ];
@@ -209,11 +209,39 @@ window.CATCH_CATALOG = [
     stories: ['У этой стайки четыре хвоста и один общий вопрос. Как мы ухитрились вчера отгрузить то, что нам прислали сегодня?']
   },
   {
-    id: 'fish_flying', name: 'Летучая рыба «Марин, ещё одно»', category: 'fish', rarity: 'rare',
-    minKg: 3, maxKg: 6, dealMln: [1.5, 3], fight: 0.64,
-    palette: ['#9d174d', '#fb923c', '#fff1f2'], art: 'flying_fish',
-    quote: 'Дима набрал «Марин…» и задумался. Марина на всякий случай уже заказала машину.',
-    stories: ['Марина попросила Диму прислать все задачи одним сообщением. Телефон предложил скачать его по Wi-Fi.']
+    id: 'fish_clean', name: 'Зеркальный карп «До блеска»', category: 'fish', rarity: 'rare', featured: true,
+    minKg: 3, maxKg: 6, dealMln: [1.5, 3], fight: 0.57,
+    palette: ['#007f91', '#69e4cd', '#f0fdfa'], art: 'clean_carp',
+    quote: 'Дима провёл пальцем по столу. Карп молча вылез из аквариума, взял тряпку и пошёл показывать, как надо.',
+    stories: ['Дима сказал, что хочет видеть своё отражение в каждом столе. Рома положил на свой зеркального карпа.']
+  },
+  {
+    id: 'fish_janina', name: 'Судак по-польски «Пани Янина»', category: 'fish', rarity: 'common', featured: true,
+    minKg: 1.5, maxKg: 4, dealMln: [1, 2.5], fight: 0.36,
+    palette: ['#8e4071', '#ffb2a1', '#fff0d9'], art: 'janina',
+    quote: 'Судак выучил для Яны две фразы по-польски. «Dzień dobry, pani Janino!» и «Это вам цветы». Вторую от волнения сказал по-русски.',
+    stories: ['Яна пожелала Диме хорошего клёва. Судак приплыл сам, привёл друзей и уточнил, куда потом отправить фото для Яны.']
+  },
+  {
+    id: 'fish_tsars', name: 'Царские осетры «Николай I и Николай II»', category: 'fish', rarity: 'trophy', featured: true,
+    minKg: 12, maxKg: 24, dealMln: [9, 18], fight: 0.76,
+    palette: ['#503684', '#ba91ea', '#fff4bf'], art: 'tsars',
+    quote: '«Коля, подстрахуй!» — крикнул Дима с крыши. На берег вышли сразу два государя. Один держал удочку, второй издал указ, чтобы клевало.',
+    stories: ['На вопрос «Кто у нас сегодня за главного?» Николай Первый кивнул на Николая Второго. Николай Второй молча показал на крышу.']
+  },
+  {
+    id: 'fish_surprise', name: 'Щука «Сейчас я вас…»', category: 'fish', rarity: 'rare', featured: true,
+    minKg: 5, maxKg: 9, dealMln: [3, 6], fight: 0.63,
+    palette: ['#175050', '#85bb56', '#f5fbbd'], art: 'surprise',
+    quote: '— Так, коллеги, сейчас я вас… обрадую. Есть задачка! Пока Дима держал паузу, Паша успел сварить кофе, а Рома — закрыть Ozon.',
+    stories: ['Щука пообещала исполнить три Диминых желания. К концу планёрки у неё было семнадцать задач и свой пропуск во «Вторую смену».']
+  },
+  {
+    id: 'fish_spy', name: 'Рыба-шпион «Агент 007 чатов»', category: 'fish', rarity: 'rare', featured: true,
+    minKg: 2, maxKg: 5, dealMln: [2, 4], fight: 0.55,
+    palette: ['#102038', '#527695', '#beeeff'], art: 'spy',
+    quote: 'У нас с секретностью строго. Файл отправили в один мессенджер, пароль — в другой. В третьем уже неделю выясняют, где первые два.',
+    stories: ['Агент внедрился во все семь рабочих чатов. «Ребят, а где мы в итоге общаемся?» — спросил он через месяц во всех семи.']
   },
   {
     id: 'fish_karas_coffee', name: 'Карась на двойном эспрессо', category: 'fish', rarity: 'common',

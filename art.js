@@ -36,6 +36,23 @@ window.renderCatchArtSVG = function renderCatchArtSVG(item, size = 160) {
       </g>
     </svg>`;
 
+  if (art === 'tsars') {
+    // Two small crowned sturgeons share a single catch card.
+    const sturgeon = (x, y, numeral, color) => `
+      <g transform="translate(${x} ${y})">
+        <path d="M26 26L2 7l7 19-7 18ZM23 26Q54-10 115 18L146 30l-32 1Q63 57 23 26Z"
+              fill="${color}" stroke="#0b1930" stroke-width="2.6"/>
+        <path d="M42 25q23 14 67 5Q64 51 42 25" fill="#f3e5c4"/>
+        <path d="M42 18l7-6 7 6 7-7 7 6 7-6" fill="none" stroke="#ffe08a" stroke-width="3"/>
+        <path d="M115 31l-2 7m7-7-2 6" stroke="#c9aa61" stroke-width="2"/>
+        <circle cx="105" cy="23" r="4" fill="#131c2c" stroke="white" stroke-width="2"/>
+        <path d="M79 12L74-9l12 6 7-11 7 11 12-6-5 21Z" fill="#ffd154" stroke="#5d3515" stroke-width="2"/>
+        <text x="93" y="9" text-anchor="middle" font-family="serif" font-size="13" font-weight="bold" fill="#60210c">${numeral}</text>
+      </g>`;
+    return `<svg viewBox="0 0 210 135" width="${size}" height="${Math.round(size * .64)}" xmlns="http://www.w3.org/2000/svg">
+      ${sturgeon(13,20,'I','#9c7ce1')}${sturgeon(53,78,'II','#4eb0bc')}</svg>`;
+  }
+
   // === Предметы, трофеи и находки ===
   if (art === 'pixel_fish') {
     const px = [
@@ -160,12 +177,43 @@ window.renderCatchArtSVG = function renderCatchArtSVG(item, size = 160) {
       <ellipse cx="90" cy="18" rx="10" ry="3.8" fill="#a8d0e6" stroke="#122230" stroke-width="1.4"/>
       <ellipse cx="66" cy="112" rx="10" ry="3.8" fill="#a8d0e6" stroke="#122230" stroke-width="1.4"/>`,
 
-    flying_fish: `
-      <!-- Крылья летучей рыбы -->
-      <path d="M98 36 Q82 6 60 22 Q76 34 82 40 Z" fill="#fed7aa" stroke="#122230" stroke-width="2"/>
-      <path d="M120 36 Q112 4 92 14 Q104 28 108 38 Z" fill="#fdba74" stroke="#122230" stroke-width="2"/>
-      <rect x="78" y="55" width="46" height="20" rx="5" fill="#fff" stroke="#122230" stroke-width="1.8"/>
-      <text x="101" y="69" font-family="sans-serif" font-size="10" font-weight="900" text-anchor="middle" fill="#dc2626">СРОЧНО</text>`,
+    clean_carp: `
+      <g fill="#eaffff" fill-opacity=".72" stroke="#fff" stroke-width="1.5">
+        <circle cx="64" cy="43" r="7"/><circle cx="74" cy="33" r="4"/>
+        <circle cx="87" cy="43" r="10"/><circle cx="110" cy="35" r="6"/>
+      </g>
+      <g transform="rotate(-16 96 65)" stroke="#153040" stroke-width="2">
+        <rect x="69" y="52" width="57" height="27" rx="8" fill="#ffe279"/>
+        <path d="M70 69h55v4q0 7-7 7H77q-7 0-7-7Z" fill="#038576"/>
+        <path d="M82 61h3m8 2h2m12-3h4" stroke="#db9520" stroke-width="4" stroke-linecap="round"/>
+      </g>
+      <path d="M140 10l3 11 11 3-11 3-3 11-3-11-11-3 11-3ZM46 75l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z" fill="white"/>`,
+
+    janina: `
+      <path d="M78 52Q92 82 116 84M93 40Q94 69 116 84M110 54L116 84" stroke="#254b3b" fill="none" stroke-width="3"/>
+      <path d="M101 76Q82 86 83 70Q96 65 101 76M110 70Q113 57 128 60Q125 76 110 70" fill="#7ed89b" stroke="#254b3b" stroke-width="2"/>
+      ${[[75,50],[94,38],[111,51]].map(([x,y])=>`<g transform="translate(${x} ${y})">
+        ${[0,60,120].map(a=>`<ellipse rx="5" ry="12" transform="rotate(${a})" fill="#fffaf4"/>`).join('')}
+        <circle r="5" fill="#ffbc27" stroke="#be6414"/></g>`).join('')}
+      <circle cx="150" cy="72" r="5" fill="#fd677d" opacity=".8"/>
+      <path d="M117 84q-17-12-15 2t15-2q11-16 13-4t-13 4" fill="#dc2857" stroke="#841641" stroke-width="1.6"/>`,
+
+    surprise: `
+      <path d="M62 15h64q11 0 11 11v17q0 10-10 10h-8l3 13-19-13H62q-10 0-10-10V26q0-11 10-11" fill="white" stroke="#102033" stroke-width="3"/>
+      <g fill="#133650"><circle cx="77" cy="34" r="5"/><circle cx="94" cy="34" r="5"/><circle cx="111" cy="34" r="5"/></g>
+      <path d="M144 44q9-8 17-3" stroke="#122230" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M124 78l-7 10 5 17 12-15-1-12Z" fill="#e54842" stroke="#122230" stroke-width="2"/>`,
+
+    spy: `
+      <path d="M120 43l9-23 27 3 6 22Z" fill="#101825" stroke="#091324" stroke-width="2"/>
+      <path d="M124 35l35 2" stroke="#4dd8d8" stroke-width="5"/>
+      <path d="M107 43l70 3" stroke="#0a1121" stroke-width="7" stroke-linecap="round"/>
+      <rect x="136" y="50" width="35" height="15" rx="6" fill="#080d19" stroke="#9cd8f7" stroke-width="2"/>
+      <path d="M145 60l6-6m3 6 6-6" stroke="white" opacity=".7" stroke-width="2"/>
+      <rect x="77" y="45" width="29" height="45" rx="5" fill="#192d46" stroke="#aacfe2" stroke-width="2"/>
+      <path d="M84 55h15m-15 7h10m-9 9h12" stroke="#78e0d1" stroke-width="3"/>
+      <circle cx="106" cy="45" r="11" fill="#eb384c" stroke="white" stroke-width="1.7"/>
+      <text x="106" y="50" text-anchor="middle" fill="white" font-size="14" font-weight="bold">7</text>`,
 
     karas_coffee: `
       <!-- Спортивная повязка и лёгкий пар кофе -->

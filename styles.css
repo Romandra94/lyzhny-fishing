@@ -559,53 +559,57 @@ html, body, #app {
 
 .shop-card, .log-card, .gift-card { width: min(95vw, 760px); }
 
-.shop-section-title {
-  font-size: 12.5px;
-  font-weight: 900;
-  color: var(--accent-gold);
-  margin: 14px 0 8px;
-}
-
-.shop-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-}
-
-.shop-grid.compact {
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-}
-
-.shop-item {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  padding: 11px;
+.shop-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  min-height: 0;
+  overflow: hidden;
+  gap: 12px;
 }
-
-.shop-item.equipped {
-  border-color: #4ade80;
-  background: rgba(34, 197, 94, 0.14);
-}
-
-.shop-item-head { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13px; }
-.shop-item-desc { font-size: 11px; color: var(--text-dim); line-height: 1.35; flex: 1; }
-.shop-item-btn {
-  margin-top: 4px;
-  padding: 7px 10px;
-  border-radius: 10px;
-  border: none;
-  font-size: 12px;
-  font-weight: 800;
+.shop-card .modal-header { margin: 0; }
+.gear-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.gear-tabs button {
+  min-height: 44px;
+  background: #0c1929;
+  color: #b7d1e5;
+  border: 1px solid #36506b;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 12px;
   cursor: pointer;
 }
-.shop-item-btn.buy { background: linear-gradient(180deg, #f59e0b, #d97706); color: #111; }
-.shop-item-btn.equip { background: rgba(56, 189, 248, 0.25); color: #bae6fd; border: 1px solid #38bdf8; }
-.shop-item-btn.active-tag { background: rgba(74, 222, 128, 0.2); color: #86efac; cursor: default; }
-.shop-item-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.gear-tabs button[aria-pressed=true] {
+  background: #164762;
+  color: white;
+  border-color: #69d6f4;
+}
+.gear-options { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.shop-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+.shop-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  text-align: left;
+  border: 1px solid #57738e80;
+  border-radius: 14px;
+  padding: 13px;
+  gap: 7px;
+  color: var(--text-main);
+  background: #1c344d;
+  cursor: pointer;
+  font-family: inherit;
+}
+.shop-item:focus-visible { outline: 2px solid #fcd676; outline-offset: -3px; }
+.shop-item.equipped { background: #123f41; border-color: #45d6a0; }
+.shop-item-head { display: flex; gap: 8px; align-items: center; grid-column: 1/-1; font-weight: 800; font-size: 15px; }
+.shop-item-head span { font-size: 20px; }
+.shop-item-desc { grid-column: 1/-1; font-size: 13px; line-height: 1.35; color: #d3e2ef; }
+.gear-detail { font-size: 12px; color: #abdbed; font-variant-numeric: tabular-nums; }
+.gear-action { text-align: right; color: var(--accent-gold); font-weight: 700; font-size: 13px; }
+.equipped .gear-action { color: #77ecbc; }
+.shop-card .gear-done { min-height: 44px; color: #211702; background: linear-gradient(#ffce51,#ee9919); }
 
 .welcome-card { text-align: center; width: min(94vw, 470px); padding: 22px 22px 18px; }
 .welcome-eyebrow { display: inline-block; font-size: 11px; font-weight: 800; color: var(--accent-teal); background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.32); padding: 4px 12px; border-radius: 999px; margin-bottom: 8px; }
@@ -798,10 +802,10 @@ html, body, #app {
   .modal-backdrop { padding: var(--top) var(--right) var(--bottom) var(--left); }
   .modal-card { max-width: 100%; max-height: calc(100dvh - var(--top) - var(--bottom)); min-width: 0; padding: 16px; }
   .modal-backdrop { grid-template-columns: minmax(0,1fr); }
-  .shop-grid.compact, .collection-grid { grid-template-columns: repeat(auto-fit,minmax(135px,1fr)); }
+  .collection-grid { grid-template-columns: repeat(auto-fit,minmax(135px,1fr)); }
   .col-item svg { max-width: 100%; }
   .gift-form input, .gift-form textarea { font-size: 16px; }
-  .shop-item-btn, .close-btn, .primary-btn, .secondary-btn { min-height: 44px; }
+  .close-btn, .primary-btn, .secondary-btn { min-height: 44px; }
   .close-btn { min-width: 44px; }
   .welcome-card .primary-btn { width: 100%; font-size: 17px; }
   .tip-item, .shop-item-desc, .catch-quote { font-size: 14px; }
@@ -832,7 +836,7 @@ html, body, #app {
   #app:not([data-phase=idle]) .action-btn { max-width: 245px; }
   .fight-hud { left: var(--left); transform: none; width: min(41vw,370px); padding: 7px 9px; }
   .fight-status, .meter-label, .qte-title { font-size: 11.5px; }
-  .fight-hint, .qte-sub { display: none; }
+  .fight-hint { display: none; }
   .qte-box { padding: 6px; gap: 4px; }
   .qte-btn { min-width: 0; font-size: 12px; padding: 4px; }
   .welcome-card { width: min(100%,760px); padding: 12px; }
@@ -856,3 +860,33 @@ html, body, #app {
 .catch-notes summary { cursor: pointer; color: var(--accent-gold); padding: 8px 0; text-align: center; }
 .catch-notes p { line-height: 1.4; padding: 7px 0; }
 .catch-notes p + p { border-top: 1px solid var(--glass-border); }
+
+.qte-title { font-size: 15px; line-height: 1.25; }
+.qte-sub { margin-top: 5px; font-size: 13.5px; line-height: 1.3; }
+.qte-btn { min-height: 46px; }
+.qte-box { animation: none; }
+.qte-timer-fill { transition: none; }
+#fightHud:has(.qte-box:not(.hidden)) .fight-hint { display: none; }
+@media (max-width: 680px) {
+  .shop-card { gap: 9px; }
+  .shop-item { padding: 10px; gap: 5px; }
+  .gear-detail { font-size: 11px; }
+  .qte-info { flex-basis: 100%; }
+  .qte-btn { width: 100%; font-size: 15px; }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .shop-card { padding: 9px 12px; gap: 7px; }
+  .shop-card .modal-header h2 { font-size: 16px; }
+  .shop-card .modal-header .modal-sub { font-size: 11px; }
+  .shop-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .shop-item { gap: 4px; padding: 8px; }
+  .shop-item-desc { font-size: 12px; }
+  .shop-item-head { font-size: 13px; }
+  .gear-detail { font-size: 11px; }
+  .gear-action { font-size: 12px; }
+  #fightHud:has(.qte-box:not(.hidden)) .meters-compact { display: none; }
+  .qte-title { font-size: 14px; }
+  .qte-sub { font-size: 13px; }
+  .qte-info { flex-basis: 100%; }
+  .qte-btn { width: 100%; font-size: 14px; }
+}

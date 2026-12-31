@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#102033" />
   <title>Рыбалка с крыши — Лыжный пер., 2 🎣</title>
-  <link rel="stylesheet" href="styles.css?v=mobile27" />
+  <link rel="stylesheet" href="styles.css?v=friends27" />
 </head>
 <body>
   <div id="app">
@@ -37,9 +37,9 @@
           <span class="stat-label">Вес</span>
           <span class="stat-val" id="statKg">0.0 кг</span>
         </div>
-        <div class="stat-pill accent panel-3d" title="Бюджет на снасти и наживки">
-          <span class="stat-label">Бюджет</span>
-          <span class="stat-val" id="statBudget">0.0 млн ₽</span>
+        <div class="stat-pill accent panel-3d" title="Стоимость улова в садке">
+          <span class="stat-label">Улов</span>
+          <span class="stat-val" id="statValue">0.0 млн ₽</span>
         </div>
       </div>
 
@@ -168,7 +168,7 @@
 
     <!-- Нижняя панель снастей и заброса -->
     <footer class="hud-bottom">
-      <div class="zone-pill panel-3d" id="zonePill" title="Нажми, чтобы открыть магазин снастей">
+      <div class="zone-pill panel-3d" id="zonePill" title="Нажми, чтобы открыть выбор снастей">
         <span class="zone-dot"></span>
         <div class="zone-pill-body">
           <div class="zone-name" id="zoneName">Наведи на воду двора</div>
@@ -195,7 +195,7 @@
           <div class="tip-item phone"><span>🎯</span><span>Веди пальцем или коснись воды для точного прицела. Стрелками можно сменить место. Затем нажми <b>«Забросить»</b>.</span></div>
           <div class="tip-item desktop"><span>🎯</span><span><b>Заброс:</b> кликни по воде. У камышей и зданий легко зацепиться.</span></div>
           <div class="tip-item"><span>🔔</span><span><b>Вываживание:</b> подсеки по сигналу. Держи кнопку, чтобы тянуть, и отпускай в красной зоне.</span></div>
-          <div class="tip-item"><span>🧰</span><span><b>Снасти:</b> за улов открывай новые удочки, лески и наживки — пригодятся на крупных трофеях.</span></div>
+          <div class="tip-item"><span>🧰</span><span><b>Снасти:</b> любую удочку, леску и наживку можно взять сразу. На ответ во время события есть 5 секунд.</span></div>
         </div>
 
         <div class="welcome-actions">
@@ -205,25 +205,27 @@
       </div>
     </div>
 
-    <!-- Магазин снастей -->
+    <!-- Выбор снастей -->
     <div id="shopModal" class="modal-backdrop hidden">
       <div class="modal-card shop-card panel-3d">
         <div class="modal-header">
           <div>
             <h2>🧰 Снасти</h2>
-            <div class="modal-sub">Бюджет: <strong id="shopBudget" style="color:#ffd166">0.0 млн ₽</strong></div>
+            <div class="modal-sub" id="gearHelp"></div>
           </div>
-          <button class="close-btn" data-close="shopModal">✕</button>
+          <button class="close-btn" data-close="shopModal" aria-label="Закрыть снасти">✕</button>
         </div>
-
-        <div class="shop-section-title">🎣 Удилища</div>
-        <div class="shop-grid" id="shopRods"></div>
-
-        <div class="shop-section-title">🧵 Лески и сетки</div>
-        <div class="shop-grid" id="shopLines"></div>
-
-        <div class="shop-section-title">🪱 Наживки</div>
-        <div class="shop-grid compact" id="shopBaits"></div>
+        <div class="gear-tabs" role="group" aria-label="Вид снастей">
+          <button data-gear="rods">Удочки</button>
+          <button data-gear="lines">Лески</button>
+          <button data-gear="baits">Наживки</button>
+        </div>
+        <div class="gear-options">
+          <div class="shop-grid" id="shopRods"></div>
+          <div class="shop-grid hidden" id="shopLines"></div>
+          <div class="shop-grid hidden" id="shopBaits"></div>
+        </div>
+        <button class="primary-btn gear-done" data-close="shopModal">К рыбалке</button>
       </div>
     </div>
 
@@ -244,7 +246,7 @@
             <div class="num-val" id="catchKg">14.2 кг</div>
           </div>
           <div class="num-box deal">
-            <div class="num-label">В бюджет</div>
+            <div class="num-label">Стоимость</div>
             <div class="num-val" id="catchDeal">+6.5 млн ₽</div>
           </div>
         </div>
@@ -254,7 +256,7 @@
 
         <div class="catch-actions">
           <button class="primary-btn btn-3d" id="btnKeep">🎒 В садок</button>
-          <button class="secondary-btn btn-3d" id="btnRelease">🌊 Отпустить (+1 наживка)</button>
+          <button class="secondary-btn btn-3d" id="btnRelease">🌊 Отпустить (+1 редкая наживка)</button>
         </div>
       </div>
     </div>
@@ -265,7 +267,7 @@
         <div class="modal-header">
           <div>
             <h2>🎒 Садок и рекорды</h2>
-            <div class="modal-sub" id="logSubtitle">Открыто 0 из 25 трофеев</div>
+            <div class="modal-sub" id="logSubtitle">Открыто 0 из 29 трофеев</div>
           </div>
           <button class="close-btn" data-close="logModal">✕</button>
         </div>
@@ -318,11 +320,11 @@
 
   <script src="vendor/three.min.js"></script>
   <script src="mapData.js"></script>
-  <script src="config.js?v=mobile27"></script>
+  <script src="config.js?v=friends27"></script>
   <script src="audio.js"></script>
-  <script src="art.js?v=mobile27"></script>
-  <script src="renderer.js?v=mobile27"></script>
+  <script src="art.js?v=friends27"></script>
+  <script src="renderer.js?v=friends27"></script>
   <script src="sonar.js"></script>
-  <script src="game.js?v=mobile27"></script>
+  <script src="game.js?v=friends27"></script>
 </body>
 </html>
