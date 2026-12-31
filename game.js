@@ -32,6 +32,8 @@
     try { localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(cfg)); } catch (_) {}
   }
 
+  const catchHistorySize = 8;
+
   function defaultSave() {
     const baits = {};
     for (const b of window.BAITS) if (!b.infinite) baits[b.id] = b.startCount;
@@ -44,6 +46,7 @@
       bestKg: null,
       bestDeal: null,
       collection: {},
+      recentCatches: [],
       baits
     };
   }
@@ -56,6 +59,7 @@
         const def = defaultSave();
         const result = {...def};
         for (const key of Object.keys(def)) result[key] = d[key] ?? def[key];
+        result.recentCatches = Array.isArray(d.recentCatches) ? d.recentCatches.slice(-catchHistorySize) : [];
         result.baits = {...def.baits};
         for (const id of Object.keys(def.baits)) {
           if (Number.isInteger(d.baits?.[id])) result.baits[id] = Math.max(0, d.baits[id]);
@@ -149,9 +153,8 @@
     wasHighTension: false,
     // Слот для помех и редких бонусов (обычно скрыт!)
     combatEvent: null, // { kind: 'hazard'|'hazard_steer'|'bonus', id, title, sub, btnText, key, altKey, maxTime, remTime }
-    hazardCooldown: 3.4,
-    bonusCheckCooldown: 6.5,
-    bonusOfferedThisFight: false,
+    eventAt: Infinity,
+    quietNextFight: false,
     // Одноразовые баффы от пойманных трофеев
     buffLucky: false,
     buffStrongLine: false,
@@ -382,19 +385,15 @@
     return best;
   }
 
-  // Introduce the new stories early in a short session. Keep zone and bait
-  // weights within each pool and leave snag rewards independent.
-  const seenThisSession = new Set();
-  let regularCatches = 0;
+  // The full catalogue uses the same zone, bait and rarity weights from cast one.
   function pickCatch(zone, baitId, forceSnagTrash = false) {
-    if (forceSnagTrash) {
-      const trash = window.CATCH_CATALOG.filter((c) => c.category === 'trash');
-      return trash[Math.floor(Math.random() * trash.length)];
-    }
+    const eligible = window.CATCH_CATALOG.filter(c => !forceSnagTrash || c.category === 'trash');
+    // Snags have just four possible finds. Keep at least one available.
+    const history = save.recentCatches.slice(1 - eligible.length);
+    const pool = eligible.filter(c => !history.includes(c.id));
+    if (forceSnagTrash) return pool[Math.floor(Math.random() * pool.length)];
     const bait = window.BAITS.find((b) => b.id === baitId) || window.BAITS[0];
     const trophyMult = bait.trophyBoost * (state.buffLucky ? 2.0 : 1.0);
-    const newFaces = window.CATCH_CATALOG.filter(c => c.featured && !seenThisSession.has(c.id));
-    const pool = newFaces.length && regularCatches % 2 === 0 ? newFaces : window.CATCH_CATALOG;
     const weighted = pool.map((item) => {
       const zw = (zone.weights && zone.weights[item.category]) || 1;
       const bw = (bait.bonus && bait.bonus[item.category]) || 1;
@@ -404,8 +403,7 @@
       else if (item.rarity === 'trophy') rw = 0.52 * Math.pow(trophyMult, 0.72);
       else if (item.rarity === 'legend') rw = 0.2 * trophyMult;
       else if (item.rarity === 'snag') rw = 0.72 / Math.pow(trophyMult, 0.45);
-      const variety = seenThisSession.has(item.id) && seenThisSession.size < 10 ? 0.1 : 1;
-      return { item, w: Math.max(0.02, zw * bw * rw) * variety };
+      return { item, w: Math.max(0.02, zw * bw * rw) };
     });
     const totalW = weighted.reduce((s, x) => s + x.w, 0);
     let r = Math.random() * totalW;
@@ -599,9 +597,11 @@
     state.highTensionCount = 0;
     state.wasHighTension = false;
     state.combatEvent = null;
-    state.hazardCooldown = item.fight >= 0.75 ? 3.2 : 4.4;
-    state.bonusCheckCooldown = 8.5;
-    state.bonusOfferedThisFight = false;
+    // Roll only once per fight, with a guaranteed quiet fight after an event.
+    state.eventAt = !state.quietNextFight && item.fight >= 0.45 && Math.random() < 0.35
+      ? (item.fight >= 0.66 ? 8.5 : 6) + Math.random() * 2.5
+      : Infinity;
+    state.quietNextFight = false;
     state.rodLeanX = 0;
 
     el.biteAlert.classList.add('hidden');
@@ -618,7 +618,23 @@
   // Give the player the full reading window, even while the reel is held.
   // Only the event timer runs. Missed hazards take effect when the card closes.
   const eventSeconds = 5;
+  const recentHazards = [];
+  const recentBonuses = [];
+
+  function variedEvent(options, history, limit) {
+    // Both steering directions count as the same interruption.
+    const theme = e => e.altKey ? 'steer' : e.id;
+    const available = options.filter(e => !history.includes(theme(e)));
+    const pool = available.length ? available : options;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    history.push(theme(chosen));
+    if (history.length > limit) history.shift();
+    return chosen;
+  }
+
   function showCombatEventBox(ev) {
+    state.eventAt = Infinity;
+    state.quietNextFight = true;
     state.combatEvent = {...ev, maxTime: eventSeconds, remTime: eventSeconds,
       deadline: performance.now() + eventSeconds * 1000};
     state.fishSurge = false;
@@ -646,8 +662,7 @@
   function spawnFightHazard() {
     const item = state.currentCatch;
     if (!item || item.fight < 0.45 || state.fishStamina < 20) return;
-    const pool = window.FIGHT_HAZARDS;
-    const h = pool[Math.floor(Math.random() * pool.length)];
+    const h = variedEvent(window.FIGHT_HAZARDS, recentHazards, 4);
     showCombatEventBox({...h, kind: h.altKey ? 'hazard_steer' : 'hazard', key: h.key || 'KeyE'});
     window.fishingAudio.playEventAlert();
   }
@@ -671,6 +686,10 @@
       state.gullTimer = 3;
     } else if (ev.id === 'call') {
       state.callTimer = 2.4;
+    } else if (ev.id === 'chats') {
+      state.fishStamina = Math.min(100, state.fishStamina + 12);
+    } else if (ev.id === 'tsars') {
+      state.fishDist = Math.min(state.fishStartDist + 16, state.fishDist + 8);
     } else if (ev.id === 'bell') {
       state.fishSurge = true;
       state.surgeTimer = 1.6;
@@ -681,7 +700,7 @@
   // Редкий бонус — ТОЛЬКО на сложной рыбе (fight >= 0.66), ТОЛЬКО когда реально тяжело вытянуть, максимум 1 раз за бой!
   function maybeSpawnRareBonus() {
     const item = state.currentCatch;
-    if (!item || state.bonusOfferedThisFight || item.fight < 0.66) return false;
+    if (!item || item.fight < 0.66) return false;
     const distRatio = state.fishDist / state.fishStartDist;
     const isStruggling =
       state.fightElapsed >= 8.5 &&
@@ -690,8 +709,7 @@
     if (Math.random() > 0.50) return false; // действительно редкий шанс выручалки
 
     const candidates = window.FIGHT_BONUSES.filter((b) => !b.legendOnly || item.rarity === 'legend');
-    const picked = candidates[Math.floor(Math.random() * candidates.length)];
-    state.bonusOfferedThisFight = true;
+    const picked = variedEvent(candidates, recentBonuses, 2);
 
     showCombatEventBox({
       kind: 'bonus',
@@ -799,8 +817,8 @@
 
     if (item) {
       const entry = save.collection[item.id] || { count: 0, maxKg: 0, maxDeal: 0 };
-      seenThisSession.add(item.id);
-      if (item.category !== 'trash') regularCatches++;
+      save.recentCatches.push(item.id);
+      if (save.recentCatches.length > catchHistorySize) save.recentCatches.shift();
       entry.storyCount = (entry.storyCount ?? entry.count) + 1;
       entry.count += 1;
       entry.maxKg = Math.max(entry.maxKg, kg);
@@ -991,22 +1009,13 @@
       state.wasHighTension = false;
     }
 
-    if (!isStunned && state.fishStamina > 18) {
-      state.bonusCheckCooldown -= dt;
-      state.hazardCooldown -= dt;
-      if (state.bonusCheckCooldown <= 0) {
-        state.bonusCheckCooldown = 3.2;
-        if (maybeSpawnRareBonus()) {
-          state.hazardCooldown = Math.max(state.hazardCooldown, 4.0);
-        }
-      }
-      if (!state.combatEvent && state.hazardCooldown <= 0) {
-        state.hazardCooldown = 4.6 + Math.random() * 2.8;
-        spawnFightHazard();
+    if (state.fightElapsed >= state.eventAt) {
+      state.eventAt = Infinity;
+      if (!isStunned && state.fishStamina >= 20 && state.fishDist > 8) {
+        if (!maybeSpawnRareBonus()) spawnFightHazard();
+        if (state.combatEvent) return;
       }
     }
-
-    if (state.combatEvent) return;
 
     // Циклы рывков (сильные у трофеев/легенд, угасают при усталости!)
     if (isStunned || state.fishStamina < 22) {
@@ -1495,8 +1504,8 @@
 
   el.btnResetProgress.addEventListener('click', () => {
     save = defaultSave();
-    seenThisSession.clear();
-    regularCatches = 0;
+    recentHazards.length = recentBonuses.length = 0;
+    state.quietNextFight = false;
     state.selectedBait = 'kp';
     persistSave();
     updateStatsUI();
