@@ -67,21 +67,21 @@ window.renderCatchArtSVG = function renderCatchArtSVG(item, size = 160) {
         <rect x="134" y="75" width="11" height="18" rx="2" fill="#fbbf24" stroke="#78350f" stroke-width="2.5"/>
         <rect x="152" y="75" width="11" height="24" rx="2" fill="#fbbf24" stroke="#78350f" stroke-width="2.5"/>
         <rect x="88" y="42" width="44" height="18" rx="6" fill="#0f2d4d" stroke="#fde047" stroke-width="2"/>
-        <text x="110" y="55" font-family="sans-serif" font-size="11" font-weight="900" text-anchor="middle" fill="#fde047">777</text>
+        <text x="110" y="55" font-family="sans-serif" font-size="11" font-weight="900" text-anchor="middle" fill="#fde047">ОФИС</text>
       </g>
     </svg>`;
   }
 
-  if (art === 'pass_777') {
+  if (art === 'office_pass') {
     return `<svg viewBox="0 0 210 135" width="${size}" height="${Math.round(size * 0.64)}" xmlns="http://www.w3.org/2000/svg">
       <g transform="rotate(-5 105 70)">
         <path d="M90 12 L105 32 L120 12" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
         <rect x="44" y="30" width="122" height="84" rx="10" fill="#f8fafc" stroke="#0f4c5c" stroke-width="3"/>
         <rect x="44" y="30" width="122" height="24" rx="8" fill="#0f766e"/>
-        <text x="105" y="46" font-family="sans-serif" font-size="11" font-weight="900" text-anchor="middle" fill="#fff">ПРОПУСК • ИТШ № 777</text>
+        <text x="105" y="46" font-family="sans-serif" font-size="11" font-weight="900" text-anchor="middle" fill="#fff">ВТОРАЯ СМЕНА</text>
         <circle cx="72" cy="82" r="14" fill="#bae6fd" stroke="#0f766e" stroke-width="2"/>
         <text x="72" y="87" font-family="sans-serif" font-size="15" text-anchor="middle">🤝</text>
-        <text x="124" y="78" font-family="sans-serif" font-size="12" font-weight="900" text-anchor="middle" fill="#0f172a">СВОЙ ЧЕЛОВЕК</text>
+        <text x="127" y="78" font-family="sans-serif" font-size="8" font-weight="900" text-anchor="middle" fill="#0f172a">СВОЙ ЧЕЛОВЕК</text>
         <text x="124" y="94" font-family="sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="#0f766e">ДОСТУП ОТКРЫТ ✓</text>
       </g>
     </svg>`;
@@ -92,8 +92,8 @@ window.renderCatchArtSVG = function renderCatchArtSVG(item, size = 160) {
       <g transform="rotate(-6 105 68)">
         <rect x="48" y="18" width="114" height="96" rx="7" fill="#2d5a4c" stroke="#182e27" stroke-width="3"/>
         <rect x="56" y="24" width="98" height="84" rx="4" fill="#f7f4ea"/>
-        <text x="105" y="45" font-family="sans-serif" font-size="11" font-weight="800" text-anchor="middle" fill="#334">ДНЕВНИК 777</text>
-        <text x="105" y="94" font-family="serif" font-size="48" font-weight="900" text-anchor="middle" fill="#16a34a">5!</text>
+        <text x="105" y="45" font-family="sans-serif" font-size="11" font-weight="800" text-anchor="middle" fill="#334">СРОК СДАЧИ</text>
+        <text x="105" y="94" font-family="serif" font-size="28" font-weight="900" text-anchor="middle" fill="#16a34a">Вчера</text>
       </g>
     </svg>`;
   }
@@ -174,16 +174,11 @@ window.renderCatchArtSVG = function renderCatchArtSVG(item, size = 160) {
       <rect x="84" y="50" width="30" height="6" rx="2" fill="#78350f"/>
       <path d="M94 45 Q96 38 93 33 M102 45 Q105 38 102 33" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.75"/>`,
 
-    ersh_sambo: `
-      <!-- Тёмные очки, колючий спинной гребень, пояс самбо и водяной пистолетик -->
-      <rect x="142" y="49" width="24" height="12" rx="3" fill="#09090b" stroke="#facc15" stroke-width="2"/>
-      <rect x="92" y="34" width="11" height="66" fill="#dc2626" stroke="#122230" stroke-width="2"/>
-      <rect x="74" y="58" width="48" height="11" fill="#1d4ed8" stroke="#122230" stroke-width="2"/>
-      <g transform="translate(110,74) rotate(-12)">
-        <rect x="0" y="0" width="24" height="8" rx="2" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>
-        <rect x="2" y="7" width="8" height="12" rx="2" fill="#f97316" stroke="#0f172a" stroke-width="2"/>
-        <circle cx="27" cy="4" r="2.5" fill="#bae6fd"/>
-      </g>`,
+    ersh_prolab: `
+      <path d="M75 41 L72 24 L86 34 L94 18 L105 34 L118 22 L119 39" fill="#ffb238" stroke="#122230" stroke-width="2"/>
+      <rect x="141" y="48" width="26" height="13" rx="4" fill="#ffe395" fill-opacity=".72" stroke="#172033" stroke-width="2"/>
+      <rect x="73" y="52" width="56" height="24" rx="5" fill="#122230" stroke="#ffc557" stroke-width="2"/>
+      <text x="101" y="68" font-size="12" font-weight="bold" text-anchor="middle" fill="#ffc557">ProLab</text>`,
 
     gold_budget: `
       <circle cx="154" cy="58" r="10.5" fill="none" stroke="#78350f" stroke-width="2.2"/>
@@ -210,11 +205,11 @@ window.renderCatchArtSVG = function renderCatchArtSVG(item, size = 160) {
       <circle cx="136" cy="86" r="7" fill="none" stroke="#ffd166" stroke-width="3"/>
       <line x1="136" y1="93" x2="136" y2="110" stroke="#ffd166" stroke-width="3"/>`,
 
-    whale_school: `
+    whale_team: `
       <polygon points="84,36 110,16 136,36" fill="#ffd24c" stroke="#122230" stroke-width="2.4"/>
       <rect x="92" y="34" width="36" height="16" fill="#fff" stroke="#122230" stroke-width="2"/>
-      <text x="110" y="46" font-family="sans-serif" font-size="9.5" font-weight="900" text-anchor="middle" fill="#be123c">1200</text>
-      <text x="106" y="78" font-family="sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="#fff4cc">ПОД КЛЮЧ</text>`,
+      <text x="110" y="46" font-family="sans-serif" font-size="9.5" font-weight="900" text-anchor="middle" fill="#be123c">№ 2</text>
+      <text x="106" y="78" font-family="sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="#fff4cc">ВСЯ СМЕНА</text>`,
 
     golden_seal: `
       <circle cx="104" cy="67" r="21" fill="#fff8cc" stroke="#b57b14" stroke-width="2.8" stroke-dasharray="4 2"/>

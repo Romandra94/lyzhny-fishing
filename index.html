@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#102033" />
   <title>Рыбалка с крыши — Лыжный пер., 2 🎣</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=mobile27" />
 </head>
 <body>
   <div id="app">
@@ -15,6 +15,8 @@
 
     <!-- Плавающие 3D-метки рыбных зон -->
     <div id="zoneOverlay" class="zone-overlay"></div>
+
+    <div class="phone" id="aimMark" aria-hidden="true"></div>
 
     <!-- Верхняя объёмная панель HUD -->
     <header class="hud-top">
@@ -27,10 +29,10 @@
       </div>
 
       <div class="hud-stats">
-        <div class="stat-pill panel-3d" title="Поймано в садок">
+        <button id="quickLog" class="stat-pill panel-3d" title="Садок и рекорды">
           <span class="stat-label">Садок</span>
           <span class="stat-val" id="statCount">0</span>
-        </div>
+        </button>
         <div class="stat-pill panel-3d hide-xs" title="Суммарный вес улова">
           <span class="stat-label">Вес</span>
           <span class="stat-val" id="statKg">0.0 кг</span>
@@ -41,7 +43,8 @@
         </div>
       </div>
 
-      <div class="hud-controls">
+      <button id="btnMenu" class="phone ctrl-btn btn-3d" aria-label="Меню игры" aria-controls="controls" aria-expanded="false">☰</button>
+      <div class="hud-controls" id="controls">
         <button class="ctrl-btn btn-3d gear-highlight" id="btnShop" title="Удочки, лески и наживки">🧰 Снасти</button>
         <button class="ctrl-btn btn-3d" id="btnCam" title="Ракурс камеры">🏢 25 эт.</button>
         <button class="ctrl-btn btn-3d" id="btnFlood" title="Затопленный двор / Сухой двор">🌊 Разлив</button>
@@ -107,7 +110,7 @@
           <div class="danger-zone"></div>
         </div>
       </div>
-      <div class="fight-hint">Подёргай удочку рывками (быстрые клики / Пробел / мышка влево-вправо)</div>
+      <div class="fight-hint">Нажимай рывками. Дай леске ослабнуть между рывками.</div>
     </div>
 
     <!-- Чистая панель ВЫВАЖИВАНИЯ (постоянных кнопок нет — только редкий бонус или помеха!) -->
@@ -141,7 +144,7 @@
 
         <div class="meter-group">
           <div class="meter-label">
-            <span>До крыши 25-го этажа</span>
+            <span>Вываживание</span>
             <span id="progressPct">0%</span>
           </div>
           <div class="meter-track progress-track">
@@ -160,7 +163,7 @@
         <div class="qte-timer-track"><div class="qte-timer-fill" id="combatEventTimer"></div></div>
       </div>
 
-      <div class="fight-hint">Удерживай <b>экран / Пробел</b> — тянуть. Отпусти в красной зоне — стравить леску.</div>
+      <div class="fight-hint">Удерживай кнопку, чтобы тянуть. В красной зоне отпусти.</div>
     </div>
 
     <!-- Нижняя панель снастей и заброса -->
@@ -169,12 +172,14 @@
         <span class="zone-dot"></span>
         <div class="zone-pill-body">
           <div class="zone-name" id="zoneName">Наведи на воду двора</div>
-          <div class="zone-hint" id="gearSummary">🪵 Указка • 🧵 Скрепка</div>
+          <div class="zone-hint" id="gearSummary">🪵 Старт • 🧵 Скрепка</div>
         </div>
       </div>
 
       <div class="bait-bar panel-3d" id="baitBar"></div>
 
+      <button id="aimLeft" class="phone aim-step btn-3d" aria-label="Зона левее">‹</button>
+      <button id="aimRight" class="phone aim-step btn-3d" aria-label="Зона правее">›</button>
       <button class="action-btn btn-3d" id="btnAction">🎣 Забросить</button>
     </footer>
 
@@ -183,12 +188,13 @@
       <div class="modal-card welcome-card panel-3d">
         <div class="welcome-eyebrow">📍 Санкт-Петербург • Лыжный пер., д. 2</div>
         <h1 id="welcomeTitle">Рыбалка с крыши</h1>
-        <p class="welcome-for">Подарок для <strong id="welcomeBoss">Дмитрия Киндера</strong> от «Второй смены»</p>
+        <p class="welcome-for">Подарок для <strong id="welcomeBoss">Дмитрия Киндера</strong> от <span id="welcomeTeam">«Второй смены»</span></p>
         <p class="welcome-desc" id="welcomeDesc"></p>
 
         <div class="welcome-tips">
-          <div class="tip-item"><span>🎯</span><span><b>Заброс:</b> кликни по воде во дворе или на стадионе (осторожно — крыша, деревья и камыши дают зацеп).</span></div>
-          <div class="tip-item"><span>🔔</span><span><b>Вываживание:</b> подсекай по сигналу, выматывай рыбу и стравливай леску в красной зоне.</span></div>
+          <div class="tip-item phone"><span>🎯</span><span>Веди пальцем или коснись воды для точного прицела. Стрелками можно сменить место. Затем нажми <b>«Забросить»</b>.</span></div>
+          <div class="tip-item desktop"><span>🎯</span><span><b>Заброс:</b> кликни по воде. У камышей и зданий легко зацепиться.</span></div>
+          <div class="tip-item"><span>🔔</span><span><b>Вываживание:</b> подсеки по сигналу. Держи кнопку, чтобы тянуть, и отпускай в красной зоне.</span></div>
           <div class="tip-item"><span>🧰</span><span><b>Снасти:</b> за улов открывай новые удочки, лески и наживки — пригодятся на крупных трофеях.</span></div>
         </div>
 
@@ -312,11 +318,11 @@
 
   <script src="vendor/three.min.js"></script>
   <script src="mapData.js"></script>
-  <script src="config.js"></script>
+  <script src="config.js?v=mobile27"></script>
   <script src="audio.js"></script>
-  <script src="art.js"></script>
-  <script src="renderer.js"></script>
+  <script src="art.js?v=mobile27"></script>
+  <script src="renderer.js?v=mobile27"></script>
   <script src="sonar.js"></script>
-  <script src="game.js"></script>
+  <script src="game.js?v=mobile27"></script>
 </body>
 </html>

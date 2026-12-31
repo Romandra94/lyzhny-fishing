@@ -75,6 +75,19 @@
 
   let config = loadConfig();
   let save = loadSave();
+  // Legacy records contain only the old display name and the winning value.
+  for (const record of [save.bestKg, save.bestDeal]) {
+    if (!record) continue;
+    const matches = window.CATCH_CATALOG.filter(c => {
+      const entry = save.collection[c.id];
+      return entry && (record.kg ? entry.maxKg === record.kg : entry.maxDeal === record.mln);
+    });
+    const item = window.CATCH_CATALOG.find(c => c.id === record.id) ||
+      matches.find(c => c.name === record.name) ||
+      matches.find(c => c.name.split(' ')[0] === record.name.split(/[ -]/)[0]) ||
+      (matches.length === 1 ? matches[0] : null);
+    if (item) { record.id = item.id; record.name = item.name; }
+  }
 
   function getEquippedRod() {
     return window.RODS.find((r) => r.id === save.equippedRod) || window.RODS[0];
@@ -238,6 +251,8 @@
     el.hudBossSub.textContent = `Лыжный пер., 2 • ${config.companyName}`;
     el.welcomeTitle.textContent = config.greetingTitle;
     el.welcomeBoss.textContent = config.bossName;
+    document.getElementById('welcomeTeam').textContent = config.companyName === window.DEFAULT_CONFIG.companyName
+      ? '«Второй смены»' : config.companyName;
     el.welcomeDesc.textContent = config.greetingText;
   }
 
@@ -256,7 +271,7 @@
 
   function updateBuffBanner() {
     const msgs = [];
-    if (state.buffLucky) msgs.push('🏫 Наводка: ×2 шанс на трофей');
+    if (state.buffLucky) msgs.push('💬 Наводка: ×2 шанс на трофей');
     if (state.buffStrongLine) msgs.push('☕ Бодрость: катушка крутится резвее');
     if (state.buffTiredFish) msgs.push('🧔 Опыт: соперник устанет быстрее');
     if (msgs.length && state.phase === 'idle') {
@@ -278,8 +293,10 @@
       const btn = document.createElement('button');
       btn.className = 'bait-btn' + (state.selectedBait === b.id ? ' active' : '');
       btn.title = b.desc;
+      btn.setAttribute('aria-label', b.name + ', ' + count);
+      btn.setAttribute('aria-pressed', String(state.selectedBait === b.id));
       btn.disabled = !b.infinite && count <= 0;
-      btn.innerHTML = `<span>${b.icon}</span><span>${b.name}</span><span class="bait-count">${count}</span>`;
+      btn.innerHTML = `<span>${b.icon}</span><span class="bait-name">${b.name}</span><span class="phone bait-short">${b.short || b.name}</span><span class="bait-count">${count}</span>`;
       btn.addEventListener('click', () => {
         state.selectedBait = b.id;
         renderBaitBar();
@@ -425,6 +442,12 @@
   }
 
   function updateActionButton() {
+    app.dataset.phase = state.phase;
+    if (state.phase === 'idle' && mobile.matches) {
+      const w = state.hoverWorld;
+      if (w) selectTarget(w.u, w.v);
+      else selectTarget(...spots[2].center);
+    }
     el.btnAction.classList.remove('danger', 'reeling', 'snag-btn');
     if (state.phase === 'idle') el.btnAction.textContent = '🎣 Забросить';
     else if (state.phase === 'casting' || state.phase === 'bouncing') el.btnAction.textContent = '✈️ Летит...';
@@ -504,7 +527,7 @@
       state.snagObstacle = null;
 
       if (Math.random() < 0.32) {
-        const snagItem = pickCatch(state.activeZone, state.selectedBait, true);
+        const snagItem = pickCatch(state.activeZone, state.castBait, true);
         state.currentCatch = snagItem;
         state.currentKg = +(snagItem.minKg + Math.random() * (snagItem.maxKg - snagItem.minKg)).toFixed(2);
         state.currentDeal = snagItem.dealMln[1] > 0 ? +(snagItem.dealMln[0] + Math.random() * (snagItem.dealMln[1] - snagItem.dealMln[0])).toFixed(1) : 0;
@@ -522,6 +545,7 @@
   // === ЗАБРОС ===
   function startCast(targetU, targetV) {
     if (state.phase !== 'idle') return;
+    el.toast.classList.add('hidden');
     const u = Math.max(-165, Math.min(155, targetU));
     const v = Math.max(16, Math.min(218, targetV));
     const zone = findZoneAt(u, v);
@@ -530,10 +554,12 @@
     if (bait && !bait.infinite) {
       if ((save.baits[bait.id] || 0) <= 0) state.selectedBait = 'kp';
       else { save.baits[bait.id] -= 1; persistSave(); }
-      renderBaitBar();
     }
+    state.castBait = state.selectedBait;
+    if (bait && !bait.infinite) renderBaitBar();
 
     const tip = renderer.getRodTipWorldUVY();
+
     state.activeZone = zone;
     state.phase = 'casting';
     state.castTimer = 0;
@@ -568,7 +594,7 @@
   // === ПОДСЕЧКА И НАЧАЛО СБАЛАНСИРОВАННОГО БОЯ ===
   function triggerStrike() {
     if (state.phase !== 'biting') return;
-    const item = pickCatch(state.activeZone, state.selectedBait);
+    const item = pickCatch(state.activeZone, state.castBait);
     const kg = +(item.minKg + Math.random() * (item.maxKg - item.minKg)).toFixed(2);
     const deal =
       item.dealMln[1] > 0
@@ -619,7 +645,7 @@
     el.combatEventSub.textContent = ev.sub;
     el.combatEventTimer.style.width = '100%';
     if (ev.btnText) {
-      el.btnCombatEvent.textContent = ev.btnText;
+      el.btnCombatEvent.textContent = mobile.matches ? ev.btnText.replace(/ \[.\]$/, '') : ev.btnText;
       el.btnCombatEvent.classList.remove('hidden');
     } else {
       el.btnCombatEvent.classList.add('hidden');
@@ -782,7 +808,8 @@
     el.catchMeta.textContent = `${cat.icon} ${cat.label} • ${state.activeZone.name}`;
     el.catchKg.textContent = `${kg.toFixed(1)} кг`;
     el.catchDeal.textContent = deal > 0 ? `+${deal.toFixed(1)} млн ₽` : '0 ₽ (на память)';
-    el.catchQuote.textContent = `«${item.quote}»`;
+    const stories = [item.quote, ...(item.stories || [])];
+    el.catchQuote.textContent = stories[(prevRec?.count || 0) % stories.length];
 
     if (item.buff) {
       el.catchBonus.textContent = item.buff.text;
@@ -812,8 +839,8 @@
         save.totalKg = +(save.totalKg + kg).toFixed(2);
         save.totalMln = +(save.totalMln + deal).toFixed(2);
         save.budgetMln = +(save.budgetMln + deal).toFixed(2);
-        if (!save.bestKg || kg > save.bestKg.kg) save.bestKg = { name: item.name, kg };
-        if (deal > 0 && (!save.bestDeal || deal > save.bestDeal.mln)) save.bestDeal = { name: item.name, mln: deal };
+        if (!save.bestKg || kg > save.bestKg.kg) save.bestKg = { id: item.id, name: item.name, kg };
+        if (deal > 0 && (!save.bestDeal || deal > save.bestDeal.mln)) save.bestDeal = { id: item.id, name: item.name, mln: deal };
       } else {
         const pool = ['coffee', 'ozon', 'insider'];
         const chosen = pool[Math.floor(Math.random() * pool.length)];
@@ -1108,8 +1135,11 @@
     }
 
     renderer.update(dt, timeSec, state);
-    if (sonar) sonar.render(state, renderer, timeSec);
-    updateZoneTags();
+    if (mobile.matches) updateMarker();
+    else {
+      if (sonar && renderer.width > 960) sonar.render(state, renderer, timeSec);
+      updateZoneTags();
+    }
   }
 
   function updateZoneTags() {
@@ -1153,22 +1183,10 @@
     }
     state.lastMouseX = clientX;
 
+    if (state.phase !== 'idle') return;
     const w = renderer.unproject(x, y);
     if (w && w.u > -170 && w.u < 165 && w.v > 14 && w.v < 225) {
-      state.hoverWorld = w;
-      state.hoverZone = findZoneAt(w.u, w.v);
-      state.hoverInspect = renderer.inspectTarget(w.u, w.v);
-
-      const distM = Math.round(Math.hypot(w.u, w.v));
-      el.sonarDist.textContent = `🎯 ${distM} м`;
-      el.sonarDepth.textContent = `🌊 ${state.hoverZone.depthM} м`;
-      el.sonarRisk.textContent = state.hoverInspect.label;
-      el.sonarRisk.className = `sonar-risk ${state.hoverInspect.status}`;
-
-      if (state.phase === 'idle') {
-        el.zoneName.textContent =
-          state.hoverInspect.status === 'clear' ? `📍 ${state.hoverZone.name}` : state.hoverInspect.label;
-      }
+      selectTarget(w.u, w.v);
     } else {
       state.hoverWorld = null;
       state.hoverZone = null;
@@ -1186,50 +1204,138 @@
     );
   }
 
-  canvas.addEventListener('pointermove', (e) => updateHover(e.clientX, e.clientY));
+  // On touch screens a gesture only moves the target. Cast is a separate action.
+  const app = document.getElementById('app');
+  const menu = document.getElementById('btnMenu');
+  const marker = document.getElementById('aimMark');
+  const mobile = renderer.compact;
+  const spots = ['towers_yard', 'school_deep', 'courtyard', 'school_gate', 'stadium']
+    .map(id => window.FISHING_ZONES.find(z => z.id === id));
+  let drag = null;
+  let reelPointer = null;
 
-  canvas.addEventListener('pointerdown', (e) => {
+  function setMenu(open) {
+    app.classList.toggle('menu-open', open);
+    menu.setAttribute('aria-expanded', String(open));
+    menu.textContent = open ? '×' : '☰';
+  }
+  menu.addEventListener('click', () => setMenu(!app.classList.contains('menu-open')));
+  document.getElementById('controls').addEventListener('click', e => {
+    if (e.target.closest('button')) setMenu(false);
+  });
+
+  function selectTarget(u, v) {
+    const w = { u: Math.max(-165, Math.min(155, u)), v: Math.max(16, Math.min(218, v)) };
+    state.hoverWorld = w;
+    state.hoverZone = findZoneAt(w.u, w.v);
+    state.hoverInspect = renderer.inspectTarget(w.u, w.v);
+    const dist = Math.round(Math.hypot(w.u, w.v));
+    const risk = state.hoverInspect;
+    el.sonarDist.textContent = '🎯 ' + dist + ' м';
+    el.sonarDepth.textContent = '🌊 ' + state.hoverZone.depthM + ' м';
+    el.sonarRisk.textContent = risk.label;
+    el.sonarRisk.className = 'sonar-risk ' + risk.status;
+    if (mobile.matches) {
+      const warning = {building: 'На пути здание', snag: 'Риск зацепа', near: 'Рядом помеха'};
+      app.dataset.risk = risk.status;
+      el.zoneName.textContent = [state.hoverZone.shortName, dist + ' м',
+        warning[risk.status] || (renderer.flooded ? 'глубина ' + state.hoverZone.depthM + ' м' : 'сухой двор')].join(' · ');
+    } else {
+      el.zoneName.textContent = risk.status === 'clear' ? '📍 ' + state.hoverZone.name : risk.label;
+    }
+  }
+
+  function stepZone(dir) {
+    if (state.phase !== 'idle' || isModalOpen()) return;
+    const i = spots.indexOf(state.hoverZone);
+    selectTarget(...spots[(i + dir + spots.length) % spots.length].center);
+  }
+  document.getElementById('aimLeft').addEventListener('click', () => stepZone(-1));
+  document.getElementById('aimRight').addEventListener('click', () => stepZone(1));
+
+  function castSelected() {
+    if (state.hoverWorld) startCast(state.hoverWorld.u, state.hoverWorld.v);
+    else startCast(...state.activeZone.center);
+  }
+
+  function updateMarker() {
+    const w = state.hoverWorld;
+    const pt = state.phase === 'idle' && w && renderer.projectToScreen(w.u, w.v, -renderer.groundPlane.constant);
+    marker.hidden = !pt;
+    if (pt) marker.style.transform = 'translate3d(' + pt.x + 'px,' + pt.y + 'px,0) translate(-50%,-50%)';
+  }
+
+  function moveAim(e) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!state.dragging && Math.hypot(dx, dy) < 6) return;
+    state.dragging = true;
+    selectTarget(drag.u + dx * 145 / Math.min(renderer.width, 520),
+      drag.v - dy * 300 / renderer.height);
+  }
+
+  canvas.addEventListener('pointermove', e => {
     if (isModalOpen()) return;
-    window.fishingAudio.ensure();
-    updateHover(e.clientX, e.clientY);
-    if (state.phase === 'idle') {
-      if (state.hoverWorld) startCast(state.hoverWorld.u, state.hoverWorld.v);
-      else startCast(17 + (Math.random() - 0.5) * 14, 74 + (Math.random() - 0.5) * 14);
-    } else if (state.phase === 'waiting') {
-      failFight('↩️ Рановато вымотал — дождись поклёвки.');
-    } else if (state.phase === 'biting') {
-      triggerStrike();
-    } else if (state.phase === 'snagged') {
-      performSnagJerk();
-    } else if (state.phase === 'fighting') {
+    if (drag && drag.id === e.pointerId && state.phase === 'idle') moveAim(e);
+    else if (!mobile.matches && e.pointerType === 'mouse') updateHover(e.clientX, e.clientY);
+  });
+
+  function useTackle(e) {
+    if (state.phase === 'waiting') failFight('↩️ Снасть вымотана.');
+    else if (state.phase === 'biting') triggerStrike();
+    else if (state.phase === 'snagged') performSnagJerk();
+    else if (state.phase === 'fighting' && reelPointer === null) {
+      reelPointer = e.pointerId;
       state.reeling = true;
       updateActionButton();
     }
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (isModalOpen() || !e.isPrimary || e.button !== 0) return;
+    if (app.classList.contains('menu-open')) { setMenu(false); return; }
+    window.fishingAudio.ensure();
+    if (state.phase !== 'idle') { useTackle(e); return; }
+    if (mobile.matches || e.pointerType !== 'mouse') {
+      const w = state.hoverWorld || {u: spots[2].center[0], v: spots[2].center[1]};
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, u: w.u, v: w.v };
+      canvas.setPointerCapture(e.pointerId);
+    } else {
+      updateHover(e.clientX, e.clientY);
+      if (state.hoverWorld) castSelected();
+      else showToast('Выбери точку на воде', 1400);
+    }
   });
 
-  window.addEventListener('pointerup', () => {
-    if (state.reeling) { state.reeling = false; updateActionButton(); }
-  });
-  window.addEventListener('pointercancel', () => {
-    if (state.reeling) { state.reeling = false; updateActionButton(); }
-  });
+  function stopGesture(e) {
+    if (drag && (!e || e.pointerId === drag.id)) {
+      if (e?.type === 'pointerup' && state.phase === 'idle') {
+        moveAim(e);
+        if (!state.dragging) {
+          const w = renderer.unproject(e.clientX, e.clientY);
+          if (w) selectTarget(w.u, w.v);
+          else showToast('Коснись воды ближе к прицелу', 1500);
+        }
+      }
+      drag = null;
+      state.dragging = false;
+    }
+    if (reelPointer !== null && (!e || e.pointerId === reelPointer)) {
+      reelPointer = null;
+      state.reeling = false;
+      updateActionButton();
+    }
+  }
+  window.addEventListener('pointerup', stopGesture);
+  window.addEventListener('pointercancel', stopGesture);
+  window.addEventListener('blur', () => stopGesture());
 
-  el.btnAction.addEventListener('pointerdown', (e) => {
+  el.btnAction.addEventListener('pointerdown', e => {
+    if (isModalOpen() || !e.isPrimary || e.button !== 0 || drag) return;
     e.preventDefault();
+    setMenu(false);
     window.fishingAudio.ensure();
-    if (state.phase === 'idle') {
-      const z = state.hoverZone || state.activeZone || window.FISHING_ZONES[1];
-      startCast(z.center[0] + (Math.random() - 0.5) * 14, z.center[1] + (Math.random() - 0.5) * 14);
-    } else if (state.phase === 'waiting') {
-      failFight('↩️ Снасть вымотана.');
-    } else if (state.phase === 'biting') {
-      triggerStrike();
-    } else if (state.phase === 'snagged') {
-      performSnagJerk();
-    } else if (state.phase === 'fighting') {
-      state.reeling = true;
-      updateActionButton();
-    }
+    if (state.phase === 'idle') castSelected();
+    else useTackle(e);
   });
 
   el.btnCombatEvent.addEventListener('pointerdown', (e) => {
@@ -1251,11 +1357,15 @@
       }
       return;
     }
+    if (state.phase === 'idle' && mobile.matches && ['ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      e.preventDefault();
+      stepZone(e.code === 'ArrowLeft' ? -1 : 1);
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       if (state.phase === 'idle') {
-        const z = state.hoverZone || state.activeZone || window.FISHING_ZONES[1];
-        startCast(z.center[0] + (Math.random() - 0.5) * 14, z.center[1] + (Math.random() - 0.5) * 14);
+        castSelected();
       } else if (state.phase === 'biting') triggerStrike();
       else if (state.phase === 'snagged') { if (!e.repeat) performSnagJerk(); }
       else if (state.phase === 'fighting') { state.reeling = true; updateActionButton(); }
@@ -1297,6 +1407,7 @@
 
   el.btnFlood.addEventListener('click', () => {
     renderer.setFlooded(!renderer.flooded);
+    if (state.phase === 'idle' && state.hoverWorld) selectTarget(state.hoverWorld.u, state.hoverWorld.v);
     el.btnFlood.textContent = renderer.flooded ? '🌊 Разлив' : '🏙️ Сухой';
   });
 
@@ -1327,6 +1438,7 @@
   el.btnKeep.addEventListener('click', () => applyCatchOutcome(true));
   el.btnRelease.addEventListener('click', () => applyCatchOutcome(false));
 
+  document.getElementById('quickLog').addEventListener('click', () => el.btnLog.click());
   el.btnLog.addEventListener('click', () => {
     const totalSpecies = window.CATCH_CATALOG.length;
     const unlocked = Object.keys(save.collection).length;
@@ -1355,6 +1467,17 @@
             : `${window.CATEGORY_META[item.category].icon} ${rar.label}`
         }</div>
       `;
+      if (rec) {
+        const notes = document.createElement('details');
+        notes.className = 'catch-notes';
+        notes.innerHTML = '<summary>Байки со смены</summary>';
+        for (const line of [item.quote, ...(item.stories || [])]) {
+          const story = document.createElement('p');
+          story.textContent = line;
+          notes.appendChild(story);
+        }
+        div.appendChild(notes);
+      }
       el.collectionGrid.appendChild(div);
     }
     el.logModal.classList.remove('hidden');
@@ -1407,8 +1530,16 @@
   });
 
   function handleResize() {
-    renderer.resize(window.innerWidth, window.innerHeight);
+    stopGesture();
+    setMenu(false);
+    renderer.resize(canvas.clientWidth, canvas.clientHeight);
+    if (mobile.matches) {
+      renderer.setMouseParallax(0, 0);
+      if (!state.hoverWorld && state.bobber) selectTarget(state.bobber.targetU, state.bobber.targetV);
+    }
+    updateActionButton();
   }
+  mobile.addEventListener?.('change', handleResize);
   window.addEventListener('resize', handleResize);
   window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
   handleResize();

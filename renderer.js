@@ -29,15 +29,18 @@ class Courtyard3DRenderer {
     this.snagShakeMap = new Map();
 
     // Инициализация Three.js (оптимизировано для MacBook Retina и iPhone Safari!)
-    this.isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768;
+    this.compact = matchMedia('(max-width: 760px), (pointer: coarse), (max-height: 500px)');
+    this.isMobile = this.compact.matches;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: !this.isMobile,
       powerPreference: 'high-performance'
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2));
+    this.updateResolution();
     this.renderer.setSize(this.width, this.height, false);
     this.renderer.shadowMap.enabled = true;
+    // Most shadow casters are static. Refresh the map when the light changes.
+    this.renderer.shadowMap.autoUpdate = !this.isMobile;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputEncoding = THREE.sRGBEncoding;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -479,7 +482,7 @@ class Courtyard3DRenderer {
         this.obstacles.push({
           id: `fence_${i}`,
           kind: 'fence',
-          name: 'Забор Школы № 777',
+          name: 'Ограда во дворе',
           u1, v1, u2, v2,
           height: 2.9
         });
@@ -638,7 +641,7 @@ class Courtyard3DRenderer {
           id: `bldg_${b.id}`,
           kind: b.role === 'school' ? 'school' : b.role === 'service' ? 'service' : 'tower',
           name: b.role === 'school'
-            ? 'Школа № 777'
+            ? 'Крыша во дворе'
             : b.label
             ? `Дом ${b.label}`
             : 'Трансформаторная будка во дворе',
@@ -1235,6 +1238,7 @@ class Courtyard3DRenderer {
 
   // === Смена освещения (Зорька / День / Закат) и режима «Разлив / Сухой двор» ===
   applyLightingMode() {
+    this.renderer.shadowMap.needsUpdate = true;
     if (this.timeOfDay === 'day') {
       this.skyUniforms.topColor.value.set('#2c74cc');
       this.skyUniforms.midColor.value.set('#7ab8ea');
@@ -1488,11 +1492,19 @@ class Courtyard3DRenderer {
     };
   }
 
+  updateResolution() {
+    // Limit GPU work on high-density phones while keeping the float sharp.
+    const cap = this.compact.matches ? Math.sqrt(1550000 / (this.width * this.height)) : 2;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, cap));
+    if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio);
+  }
+
   resize(w, h) {
     this.width = w;
     this.height = h;
     this.camera.aspect = w / h;
-    this.camera.fov = h > w * 1.05 ? 58 : 46;
+    this.updateResolution();
+    this.camera.fov = this.compact.matches ? THREE.MathUtils.clamp(78 - 13 * w / h, 48, 73) : 46;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
   }
@@ -1543,7 +1555,23 @@ class Courtyard3DRenderer {
       new THREE.Vector3(cfg.pos.x + this.parallaxX * 7 + sx, cfg.pos.y - this.parallaxY * 3.5 + sy, cfg.pos.z),
       Math.min(1, dt * 6)
     );
-    this.camera.lookAt(cfg.look.x + this.parallaxX * 14, cfg.look.y - this.parallaxY * 6, cfg.look.z);
+    const aim = state.hoverWorld;
+    if (this.compact.matches && aim) {
+      // Follow the selected water point from the same rooftop. Track the fish
+      // during retrieval, without following the high arc of the cast.
+      const track = state.bobber && ['waiting', 'biting', 'fighting', 'snagged'].includes(state.phase);
+      const focus = track ? state.bobber : aim;
+      if (!this.focus) this.focus = new THREE.Vector3(focus.u, 1.65, -focus.v);
+      this.focus.lerp(new THREE.Vector3(focus.u, track ? focus.y : -this.groundPlane.constant, -focus.v),
+        1 - Math.exp(-dt * (state.dragging ? 32 : 12)));
+      this.camera.lookAt(this.focus);
+      // Keep the tip of the rod beside the target, clear of the aiming ring.
+      const offset = track ? 0.095 : 0.035;
+      this.camera.rotateX(THREE.MathUtils.degToRad(this.camera.fov * offset));
+    } else {
+      this.focus = null;
+      this.camera.lookAt(cfg.look.x + this.parallaxX * 14, cfg.look.y - this.parallaxY * 6, cfg.look.z);
+    }
     this.parapetGroup.visible = this.cameraMode !== 'drone';
 
     // Облака и чайки
@@ -1649,7 +1677,7 @@ class Courtyard3DRenderer {
       : state.phase === 'biting' ? 0.45
       : 0.08;
 
-    const aimShiftX = state.hoverNormX ? state.hoverNormX * 0.95 : 0;
+    const aimShiftX = this.compact.matches ? 1.14 : state.hoverNormX * 0.95;
 
     const p0Local = new THREE.Vector3(1.55, -2.55, -4.4);
     const p1Local = new THREE.Vector3(1.18 + jerkKickX * 0.2 + leanX * 0.35, -1.65 + castKick * 0.35 + jerkKickY * 0.3, -6.2);
@@ -1706,7 +1734,7 @@ class Courtyard3DRenderer {
     if (state.phase === 'idle' && state.hoverWorld) {
       const surfY = this.flooded ? 1.85 : 0.35;
       const tx = state.hoverWorld.u, tz = -state.hoverWorld.v;
-      this.reticleGroup.visible = true;
+      this.reticleGroup.visible = !this.compact.matches;
       this.reticleGroup.position.set(tx, surfY, tz);
       const col =
         state.hoverInspect?.status === 'building' ? 0xf87171
@@ -1718,7 +1746,7 @@ class Courtyard3DRenderer {
 
       // Пунктирная 3D-траектория полёта поплавка от кончика удилища
       const arr = this.aimArc.geometry.attributes.position;
-      const startVec = p3;
+      const startVec = new THREE.Vector3(p3.x, Math.max(18, p3.y), Math.min(-4, p3.z));
       const endVec = new THREE.Vector3(tx, surfY, tz);
       for (let i = 0; i < arr.count; i++) {
         const t = i / (arr.count - 1);
@@ -1748,6 +1776,11 @@ class Courtyard3DRenderer {
     const by = b.y;
     const bz = -b.v;
 
+    const viewHeight = 2 * this.camera.position.distanceTo(new THREE.Vector3(bx, by, bz))
+      * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const scale = this.compact.matches ? THREE.MathUtils.clamp(viewHeight * 7 / this.height, 1, 6) : 1;
+    this.bobberGroup.scale.setScalar(scale);
+    this.fightFishGroup.scale.setScalar(Math.pow(scale, 0.72));
     if (state.phase === 'fighting') {
       this.bobberGroup.visible = false;
       this.fightFishGroup.visible = true;
@@ -1759,7 +1792,7 @@ class Courtyard3DRenderer {
     } else {
       this.fightFishGroup.visible = false;
       this.bobberGroup.visible = true;
-      this.bobberGroup.position.set(bx, by - (b.dip || 0) * 1.1, bz);
+      this.bobberGroup.position.set(bx, by - (b.dip || 0) * 1.1 * scale, bz);
       this.bobberGroup.rotation.z = b.tilt || 0;
       this.biteRing.visible = state.phase === 'biting';
       if (state.phase === 'biting') {
@@ -1769,10 +1802,10 @@ class Courtyard3DRenderer {
     }
 
     // 3D-леска от кончика удочки p3 до поплавка/рыбы
-    const endPt = new THREE.Vector3(bx, by + (state.phase === 'fighting' ? 0.5 : 2.2), bz);
+    const endPt = new THREE.Vector3(bx, by + (state.phase === 'fighting' ? 0.5 : 2.2 * scale), bz);
     const lPos = this.lineMesh.geometry.attributes.position;
     const isTaut = state.phase === 'fighting' || state.phase === 'snagged';
-    const slack = isTaut ? Math.max(0.4, (1 - state.tension) * 7.5) : 9.5;
+    const slack = isTaut ? Math.max(0.4, (1 - state.tension) * 7.5) : (this.compact.matches ? 3.2 : 9.5);
     for (let i = 0; i < lPos.count; i++) {
       const t = i / (lPos.count - 1);
       const x = p3.x + (endPt.x - p3.x) * t;
